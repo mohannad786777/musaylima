@@ -2868,10 +2868,14 @@ function setupAppHistory() {
   const st = history.state || {};
   if (st.app) { historyArmed = st.app !== 'guard'; return; }   // Reload: Verlauf besteht schon
   history.replaceState({ app: 'guard' }, '', location.hash || '#search');
+  historyArmed = false;
+  // Hat der Nutzer die Seite schon berührt (z. B. Kennwort eingegeben), sofort absichern
+  if (navigator.userActivation && navigator.userActivation.hasBeenActive) armAppHistory();
 }
 function armAppHistory() {
   if (historyArmed) return;
   const st = history.state || {};
+  if (!st.app) return;                       // Verlauf noch nicht eingerichtet (z. B. Kennwortseite)
   if (st.app !== 'guard') { historyArmed = true; return; }
   historyArmed = true;
   history.pushState({ app: isHomeHash(location.hash) ? 'home' : 'page' }, '', location.hash || '#search');
