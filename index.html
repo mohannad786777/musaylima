@@ -1564,7 +1564,6 @@ mark { background: var(--gold); color: var(--forest); padding: 1px 4px; border-r
 @media (max-width: 768px) {
   .header-inner { height: 56px; }
   .brand-text { display: none; }
-  .header-nav { display: none; }
   .font-size-controls { display: none; }
   .hero { padding: 40px 0; }
   .hero-title { font-size: 26px; }
@@ -1721,6 +1720,189 @@ mark { background: var(--gold); color: var(--forest); padding: 1px 4px; border-r
   .transcript-column { max-height: none; border: none; }
   .transcript-scroll { max-height: none; overflow: visible; }
 }
+
+/* ==================== 2026-12: ARCHIVES, INTRO, SPACING, MOBILE BAR ==================== */
+/* Hero: Titel höher, weniger Leerraum */
+.hero-content { max-width: 860px; }
+.hero { padding: 28px 0 30px; }
+.hero-title { margin: 0 0 18px; }
+.hero-intro { margin-top: 18px; }
+.hero-intro .hero-subtitle { font-size: 16px; margin: 0 0 8px; }
+.hero-others { color: rgba(255, 255, 255, 0.68); font-size: 15px !important; }
+.hero-date { direction: ltr; unicode-bidi: isolate; }
+.search-options { margin-top: 16px; align-items: center; }
+.home-body { margin-top: 20px; }
+.list-body { padding-top: 20px; }
+.cta-banner { margin-top: 0; padding: 24px; }
+.results-summary.active ~ .episodes-grid:not(:empty) + .cta-banner { margin-top: 24px; }
+
+/* Archiv-Auswahl (Suche) */
+.source-switch {
+  display: inline-flex;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 100px;
+  padding: 3px;
+  gap: 2px;
+}
+.source-btn {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 6px 18px;
+  border-radius: 100px;
+  cursor: pointer;
+  transition: var(--transition);
+  -webkit-tap-highlight-color: transparent;
+}
+.source-btn:hover { background: rgba(255, 255, 255, 0.12); }
+.source-btn.active { background: #fff; color: var(--forest); }
+.arc-status { min-height: 0; font-size: 13px; color: var(--gold-light); margin-top: 8px; }
+.arc-status:empty { display: none; }
+.archive-badge {
+  display: inline-block;
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 10px;
+  border-radius: 100px;
+  background: var(--gold-soft);
+  color: var(--forest);
+}
+
+/* Archiv-Reiter im Fihrist */
+.source-tabs {
+  display: flex;
+  gap: 6px;
+  margin: -8px 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+.source-tab {
+  border: none;
+  background: none;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text-secondary);
+  padding: 8px 18px 10px;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+}
+.source-tab.active { color: var(--forest); border-bottom-color: var(--gold); }
+.directory-item-title .ep-no { color: var(--gold); font-variant-numeric: tabular-nums; margin-inline-end: 6px; }
+
+/* "رصد الأكاذيب والمغالطات" – kleiner Kasten ganz unten */
+.mission-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 20px auto 0;
+  padding: 10px 18px;
+  max-width: 420px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-white);
+  color: var(--text-secondary);
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 14px;
+}
+.mission-box svg { width: 16px; height: 16px; color: var(--gold); }
+.ep-loading { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
+.btn-index { display: none; }
+
+@media (max-width: 768px) {
+  /* Kopfleiste Handy: الرئيسية + فهرس الحلقات + Schriftgröße immer sichtbar */
+  .site-header .brand, .header-search-btn { display: none !important; }
+  .header-inner { display: flex; justify-content: space-between; gap: 6px; height: 54px; }
+  .header-nav { display: flex; gap: 2px; justify-content: flex-start; min-width: 0; }
+  .nav-link { padding: 7px 8px; font-size: 13.5px; gap: 5px; white-space: nowrap; }
+  .nav-link svg { width: 17px; height: 17px; }
+  #navResults span { display: none; }   /* نتائج البحث: أيقونة فقط على الهاتف */
+  .header-actions { flex-shrink: 0; gap: 0; }
+  .header-actions .font-size-controls { display: flex; }
+  .header-actions .fs-btn { min-width: 30px; height: 30px; }
+  .header-actions .fs-pct { min-width: 38px; height: 30px; font-size: 11px; }
+  .hero { padding: 20px 0 24px; }
+  .hero-title { margin-bottom: 14px; }
+  .search-options { flex-direction: column; gap: 10px; }
+  .source-switch { width: 100%; }
+  .source-btn { flex: 1; padding: 8px 6px; font-size: 15px; }
+  .hero-intro .hero-subtitle { font-size: 15px; line-height: 1.8; }
+  .home-body { margin-top: 16px; }
+  .source-tabs { margin-top: 0; }
+  .source-tab { flex: 1; padding: 8px 4px 10px; }
+  .btn-index { display: inline-flex; }
+  .btn-copy-episode .lbl-full { display: none; }
+  .btn-copy-episode .lbl-short { display: inline; }
+  /* Fihrist kompakt: Titel + Datum, kleine Schaltfläche daneben */
+  .list-body { padding-top: 14px; }
+  .directory-header { margin-bottom: 12px; gap: 10px; }
+  .directory-title { font-size: 20px; }
+  .directory-item { flex-direction: row !important; align-items: center !important; gap: 10px !important; padding: 12px 14px; }
+  .directory-item-title { font-size: calc(15px * min(var(--fs), 2)); }
+  .directory-item-meta { margin: 0; font-size: 12.5px; }
+  .directory-item-btn { width: auto !important; padding: 8px 14px; flex-shrink: 0; }
+  .results-heading { font-size: 17px; align-items: flex-start; }
+  .video-meta .meta-badge { white-space: nowrap; }
+  .video-meta .tv-toggle span { display: none; }
+  .video-meta .tv-toggle { padding: 0 8px; height: 26px; }
+}
+@media (max-width: 360px) {
+  .nav-link { padding: 6px 5px; font-size: 12.5px; gap: 3px; }
+  .nav-link svg { width: 15px; height: 15px; }
+  .header-actions .fs-pct { min-width: 32px; }
+  .header-actions .fs-btn { min-width: 26px; }
+}
+
+/* ==================== TV-PLAYER (optional) ==================== */
+.tv-toggle {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 28px; padding: 0 10px;
+  border-radius: 100px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.85);
+  font: 600 12px var(--font-heading);
+  cursor: pointer; white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.tv-toggle svg { width: 15px; height: 15px; }
+.tv-toggle.on { background: var(--gold); border-color: var(--gold); color: var(--forest); }
+.footer-tv { margin-inline-start: auto; }
+.footer-tv .tv-toggle { color: var(--text-secondary); border-color: var(--border); background: var(--bg-subtle); }
+.footer-tv .tv-toggle.on { color: var(--forest); background: var(--gold-soft); border-color: var(--gold); }
+/* Bildschirm mit runden Ecken, immer exakt 16:9 -> keine schwarzen Balken */
+body.tv-player .video-wrapper { background: var(--forest) !important; padding: 14px 14px 0 !important; }
+body.tv-player .main-player {
+  aspect-ratio: 16 / 9;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  width: min(100%, calc((100vh - 230px) * 16 / 9));
+  margin: 0 auto;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 0 0 4px #0d1a17, 0 10px 30px rgba(0, 0, 0, 0.35);
+  isolation: isolate;
+}
+body.tv-player .main-player iframe { border-radius: 18px; }
+@media (max-width: 1024px) {
+  body.tv-player #fullView[style*="block"] .video-wrapper { padding: 10px 10px 0 !important; }
+  body.tv-player #fullView[style*="block"] .main-player {
+    width: min(100%, calc(46vh * 16 / 9)) !important;
+    max-height: none !important;
+    border-radius: 14px;
+    box-shadow: 0 0 0 3px #0d1a17, 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+  body.tv-player .main-player iframe { border-radius: 14px; }
+}
 </style>
 </head>
 <body>
@@ -1745,7 +1927,7 @@ mark { background: var(--gold); color: var(--forest); padding: 1px 4px; border-r
 
 <div id="loadingOverlay" class="loading-overlay">
   <div class="loading-spinner"></div>
-  <p class="loading-text">جاري تحميل المكتبة...</p>
+  <p class="loading-text">جاري تحميل الفهرس...</p>
   <p class="loading-progress" id="loadingProgress" style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">0%</p>
 </div>
   <header class="site-header">
@@ -1760,8 +1942,8 @@ mark { background: var(--gold); color: var(--forest); padding: 1px 4px; border-r
         </div>
         <nav class="header-nav">
           <button class="nav-link active" data-nav="home" onclick="goHome()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>الرئيسية</span></button>
-          <button class="nav-link" data-nav="results" id="navResults" onclick="openResultsView()" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M8 8.5h4"/></svg><span>نتائج البحث</span></button>
-          <button class="nav-link" data-nav="list" onclick="openListView()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7"/><path d="M9 11h7"/></svg><span>فهرس الحلقات</span></button>
+          <button class="nav-link" data-nav="results" id="navResults" onclick="openResultsView()" aria-label="نتائج البحث" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M8 8.5h4"/></svg><span>نتائج البحث</span></button>
+          <button class="nav-link" data-nav="list" onclick="openListView()" aria-label="فهرس الحلقات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7"/><path d="M9 11h7"/></svg><span>فهرس الحلقات</span></button>
         </nav>
         <div class="header-actions">
           <div class="font-size-controls" dir="ltr" title="حجم الخط"><button class="fs-btn fs-dec" onclick="changeFontScale(-1)" aria-label="تصغير الخط" title="تصغير الخط">A<span>−</span></button><button class="fs-pct" onclick="resetFontScale()" title="إعادة الخط إلى 100%">100%</button><button class="fs-btn fs-inc" onclick="changeFontScale(1)" aria-label="تكبير الخط" title="تكبير الخط">A<span>+</span></button></div>
@@ -1780,12 +1962,7 @@ mark { background: var(--gold); color: var(--forest); padding: 1px 4px; border-r
       <section class="hero">
         <div class="container">
           <div class="hero-content">
-            <div class="hero-badge">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
-              رصد الأكاذيب والمغالطات
-            </div>
             <h1 class="hero-title">قاعدة بيانات: حلقات مسيلمة العشاب</h1>
-            <p class="hero-subtitle">أرشيف شامل يضم جميع التفريغات النصية لحلقات مسيلمة العشاب (<span class="hero-count" id="totalEpisodes">2,517</span> حلقة و<span class="hero-count" id="totalSegments">205,778</span> مقطعًا نصيًا) لرصد أكاذيبه وتلفيقاته ومغالطاته وتناقضاته، مع تحديد التوقيت بالدقيقة والثانية. التفريغ النصي من تاريخ 04.12.2020 إلى تاريخ 24.11.2026</p>
             <div class="search-container">
               <div class="search-form">
                 <div class="search-input-wrapper">
@@ -1801,16 +1978,26 @@ mark { background: var(--gold); color: var(--forest); padding: 1px 4px; border-r
               </div>
             </div>
             <div class="search-options">
+              <div class="source-switch" role="radiogroup" aria-label="البحث في أرشيف">
+                <button type="button" class="source-btn active" data-arc="m" role="radio" aria-checked="true" onclick="setSearchArc('m')">مسيلمة</button>
+                <button type="button" class="source-btn" data-arc="a" role="radio" aria-checked="false" onclick="setSearchArc('a')">عصيد</button>
+                <button type="button" class="source-btn" data-arc="k" role="radio" aria-checked="false" onclick="setSearchArc('k')">كُلاب</button>
+              </div>
               <button type="button" id="smartToggleBtn" class="search-mode-btn active" onclick="toggleSmartMode()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/></svg>
                 البحث الذكي (الهمزات والتاءات)
               </button>
             </div>
+            <div class="arc-status" id="arcStatus" aria-live="polite"></div>
+            <div class="hero-intro">
+              <p class="hero-subtitle">أرشيف شامل يضم جميع التفريغات النصية لحلقات مسيلمة العشاب (<span class="hero-count" data-stat="m.count">…</span> حلقة في <span class="hero-count" data-stat="m.pages">…</span> صفحة) لرصد أكاذيبه وتلفيقاته ومغالطاته وتناقضاته، مع تحديد التوقيت بالدقيقة والثانية. التفريغ النصي من تاريخ <span class="hero-date" data-stat="m.first">…</span> إلى تاريخ <span class="hero-date" data-stat="m.last">…</span>.</p>
+              <p class="hero-subtitle hero-others">ويضم الأرشيف أيضًا: تفريغات أحمد عصيد (<span class="hero-count" data-stat="a.count">…</span> حلقة في <span class="hero-count" data-stat="a.pages">…</span> صفحة)، وتفريغات عبد الخالق كُلاب (<span class="hero-count" data-stat="k.count">…</span> حلقة في <span class="hero-count" data-stat="k.pages">…</span> صفحة).</p>
+            </div>
           </div>
         </div>
       </section>
       
-      <section class="container" style="margin-top: 32px;">
+      <section class="container home-body">
         <div class="search-history" id="searchHistory">
           <div class="search-history-header">
             <span class="search-history-title">
@@ -1822,7 +2009,7 @@ mark { background: var(--gold); color: var(--forest); padding: 1px 4px; border-r
           <div class="search-history-items" id="searchHistoryItems"></div>
         </div>
         
-        <h2 class="results-heading" id="resultsHeading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M8 8.5h4"/></svg><span>نتائج البحث عن: «<span class="rq" id="resultsHeadingQuery"></span>»</span></h2>
+        <h2 class="results-heading" id="resultsHeading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M8 8.5h4"/></svg><span>نتائج البحث عن: «<span class="rq" id="resultsHeadingQuery"></span>» في أرشيف <span class="rq" id="resultsHeadingArc"></span></span></h2>
         <div class="results-summary" id="resultsSummary">
           <div class="results-info">
             <div class="results-stat">
@@ -1852,12 +2039,17 @@ mark { background: var(--gold); color: var(--forest); padding: 1px 4px; border-r
             <p class="cta-subtitle">استعرض جميع الحلقات المتاحة في الأرشيف</p>
           </div>
         </div>
+
+        <div class="mission-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>رصد الأكاذيب والمغالطات</span>
+        </div>
       </section>
     </div>
     
     <!-- List View -->
     <div id="listView" style="display: none;">
-      <section class="container" style="padding-top: 32px;">
+      <section class="container list-body">
         <div class="directory-header">
           <div>
             <h1 class="directory-title">فهرس الحلقات <span class="directory-count" id="listCount"></span></h1>
@@ -1865,6 +2057,11 @@ mark { background: var(--gold); color: var(--forest); padding: 1px 4px; border-r
           <div class="directory-search">
             <input type="text" id="listFilter" placeholder="ابحث برقم أو عنوان الحلقة..." oninput="listPage=1; renderList()">
           </div>
+        </div>
+        <div class="source-tabs" role="tablist" aria-label="اختر الأرشيف">
+          <button type="button" class="source-tab active" data-arc="m" onclick="setListArc('m')">مسيلمة</button>
+          <button type="button" class="source-tab" data-arc="a" onclick="setListArc('a')">عصيد</button>
+          <button type="button" class="source-tab" data-arc="k" onclick="setListArc('k')">كُلاب</button>
         </div>
         <div class="pagination" id="topPager"></div>
         <div class="directory-list" id="listContainer"></div>
@@ -1885,6 +2082,10 @@ mark { background: var(--gold); color: var(--forest); padding: 1px 4px; border-r
               <button class="btn-home" onclick="goHome()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                 الرئيسية
+              </button>
+              <button class="btn-back btn-index" onclick="openListView()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                الفهرس
               </button>
             </div>
             <button class="btn-copy-episode" id="copyEpisodeBtn" onclick="copyTranscript(this)" title="نسخ نص الحلقة كاملا">
@@ -1923,6 +2124,7 @@ mark { background: var(--gold); color: var(--forest); padding: 1px 4px; border-r
     <div class="container">
       <div class="footer-inner">
         <span class="footer-text">أرشيف الأكاذيب والمغالطات</span>
+        <span class="footer-tv"><button class="tv-toggle" onclick="toggleTvPlayer()" title="عرض مشغّل يوتيوب كشاشة بزوايا مستديرة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="m8 2 4 4 4-4"/></svg><span>مشغّل بشكل شاشة</span></button></span>
       </div>
     </div>
   </footer>
@@ -1962,7 +2164,6 @@ function checkAuth() {
 
 // ==================== STATE ====================
 let appLoaded = false;
-let DB = [];
 let listPage = 1;
 const PAGE_SIZE = 50;
 let smartModeEnabled = true;
@@ -2192,127 +2393,246 @@ function seekToTime(seconds) {
   }
 }
 
-// ==================== LOAD DATA ====================
+// ==================== LOAD DATA (Katalog + komprimierte Teildateien) ====================
+// data/catalog.json  : leichter Index (Titel, Datum, Zahlen) -> sofort verfügbar
+// data/<arc>-NN.<hash>.json.gz : Volltexte, je 250 Folgen; werden in IndexedDB gecacht
+const ARCS = ['m', 'a', 'k'];
+const ARC_LABEL = { m: 'مسيلمة', a: 'عصيد', k: 'كُلاب' };
+const ARC_KEY = 'musaylima_search_arc';
+let CATALOG = null;
+const EPS = { m: [], a: [], k: [] };       // Index = Nummer - 1 (chronologisch, älteste = 1)
+const EP_BY_KEY = new Map();               // "m-12" -> Folge
+const shardPromises = new Map();
+const arcPromises = {};
+const arcReady = {};
+const arcProgress = {};
+let searchArc = 'm';
+let listArc = 'm';
+try { const v = localStorage.getItem(ARC_KEY); if (ARCS.includes(v)) { searchArc = v; listArc = v; } } catch (e) {}
+
+function fmtDate(d) { return d ? d.replace(/-/g, '.') : ''; }
+function epNo(ep) { return String(ep.n).padStart(4, '0'); }
+function getEp(key) {
+  key = String(key);
+  return EP_BY_KEY.get(key) || (/^\d+$/.test(key) ? EP_BY_KEY.get('m-' + key) : null) || null;
+}
+
 function loadApp() {
   if (appLoaded) return;
   appLoaded = true;
-  
-  // Lade mit IndexedDB-Cache für schnelles Laden beim zweiten Besuch
-  loadDataWithCache()
-    .then(data => {
-      DB = data;
-      let totalSegs = 0;
-      DB.forEach(ep => totalSegs += ep.segments.length);
-      document.getElementById('totalEpisodes').textContent = DB.length.toLocaleString('en-US');
-      document.getElementById('totalSegments').textContent = totalSegs.toLocaleString('en-US');
+  // Alte Datenbank (vor dem Neuaufbau) entfernen, um Speicher freizugeben
+  try { indexedDB.deleteDatabase('musaylima-db'); localStorage.removeItem('data-version'); } catch (e) {}
+
+  loadCatalog()
+    .then(cat => {
+      CATALOG = cat;
+      buildEpisodes(cat);
+      renderStats();
       document.getElementById('loadingOverlay').style.display = 'none';
       initFontSize();
-      
-      // Search Worker im Hintergrund initialisieren
-      if (window.Worker) {
-        initSearchWorker(DB);
-      }
-      
+      updateArcButtons();
+      if (window.Worker) initSearchWorker();
       handleRoute();
+      ensureArchive(searchArc).catch(() => {});   // Volltexte im Hintergrund laden
+      cleanupShardCache();
     })
     .catch(err => {
       console.error('Error:', err);
-      document.getElementById('loadingOverlay').innerHTML = '<p style="color:#DC2626; font-weight:600; text-align:center;">خطأ في تحميل البيانات<br><small>يرجى استخدام خادم محلي</small></p>';
+      document.getElementById('loadingOverlay').innerHTML = '<p style="color:#DC2626; font-weight:600; text-align:center;">خطأ في تحميل البيانات<br><small>تحقق من الاتصال ثم أعد تحميل الصفحة</small></p>';
     });
 }
 
-// ==================== INDEXEDDB + WORKER ====================
-const IDB_NAME = 'musaylima-db';
-const IDB_VERSION = 1;
-const IDB_STORE = 'episodes';
-const VERSION_KEY = 'data-version';
+async function loadCatalog() {
+  let ver = '';
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) ver = (await r.json()).version || '';
+  } catch (e) {}
+  const r = await fetch('data/catalog.json' + (ver ? '?v=' + encodeURIComponent(ver) : ''));
+  if (!r.ok) throw new Error('catalog ' + r.status);
+  return await r.json();
+}
 
+function buildEpisodes(cat) {
+  EP_BY_KEY.clear();
+  for (const arc of ARCS) {
+    const info = cat.archives[arc];
+    EPS[arc] = (info ? info.eps : []).map(([n, title, date, vid, segCount, pages]) => {
+      const ep = { id: arc + '-' + n, arc, n, title, date, url: 'https://www.youtube.com/watch?v=' + vid, segCount, pages, segments: null };
+      EP_BY_KEY.set(ep.id, ep);
+      return ep;
+    });
+  }
+  sortedListCache = null;
+}
+
+function renderStats() {
+  document.querySelectorAll('[data-stat]').forEach(el => {
+    const [arc, key] = el.dataset.stat.split('.');
+    const info = CATALOG.archives[arc];
+    if (!info) return;
+    const v = info[key];
+    el.textContent = typeof v === 'number' ? v.toLocaleString('en-US') : fmtDate(v);
+  });
+}
+
+// ---------- IndexedDB-Cache für die .gz-Teildateien (Dateiname enthält Hash) ----------
+let idbPromise = null;
+function idb() {
+  if (!idbPromise) {
+    idbPromise = !window.indexedDB ? Promise.resolve(null) : new Promise(res => {
+      try {
+        const r = indexedDB.open('musaylima-shards', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('files');
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+  }
+  return idbPromise;
+}
+async function idbGet(k) {
+  const db = await idb(); if (!db) return null;
+  return new Promise(res => {
+    try { const r = db.transaction('files').objectStore('files').get(k); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }
+    catch (e) { res(null); }
+  });
+}
+async function idbPut(k, v) {
+  const db = await idb(); if (!db) return;
+  try { db.transaction('files', 'readwrite').objectStore('files').put(v, k); } catch (e) {}
+}
+async function cleanupShardCache() {
+  const db = await idb(); if (!db || !CATALOG) return;
+  const keep = new Set();
+  ARCS.forEach(a => (CATALOG.archives[a]?.shards || []).forEach(s => keep.add(s.f)));
+  try {
+    const st = db.transaction('files', 'readwrite').objectStore('files');
+    const r = st.getAllKeys();
+    r.onsuccess = () => r.result.forEach(k => { if (!keep.has(k)) st.delete(k); });
+  } catch (e) {}
+}
+
+async function fetchBytes(url, onBytes) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url + ' ' + r.status);
+  if (!r.body || !onBytes) return await r.arrayBuffer();
+  const reader = r.body.getReader();
+  const chunks = []; let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); n += value.length; onBytes(value.length);
+  }
+  const out = new Uint8Array(n); let p = 0;
+  for (const c of chunks) { out.set(c, p); p += c.length; }
+  return out.buffer;
+}
+
+async function gunzipJson(buf) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('DecompressionStream not supported');
+  const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(stream).json();
+}
+
+function loadShard(arc, sh, onBytes) {
+  if (shardPromises.has(sh.f)) return shardPromises.get(sh.f);
+  const pr = (async () => {
+    let buf = await idbGet(sh.f);
+    if (buf) { if (onBytes) onBytes(sh.bytes); }
+    else { buf = await fetchBytes('data/' + sh.f, onBytes); idbPut(sh.f, buf); }
+    const data = await gunzipJson(buf);
+    const forWorker = [];
+    for (const e of data.eps) {
+      const ep = EPS[arc][e.n - 1];
+      if (!ep) continue;
+      ep.segments = e.s.map(([sec, txt]) => ({ ts: fmtSec(sec), sec, txt }));
+      forWorker.push({ id: ep.id, n: ep.n, title: ep.title, date: ep.date, url: ep.url, s: e.s });
+    }
+    if (searchWorker) searchWorker.postMessage({ type: 'ADD', data: { arc, episodes: forWorker } });
+    return true;
+  })();
+  shardPromises.set(sh.f, pr);
+  pr.catch(() => shardPromises.delete(sh.f));
+  return pr;
+}
+
+function shardFor(ep) {
+  return (CATALOG.archives[ep.arc]?.shards || []).find(s => ep.n >= s.from && ep.n <= s.to);
+}
+
+// Ein ganzes Archiv (alle Teile) für die Suche laden – höchstens 3 Downloads parallel
+function ensureArchive(arc) {
+  if (arcPromises[arc]) return arcPromises[arc];
+  const shards = CATALOG.archives[arc]?.shards || [];
+  const total = shards.reduce((s, x) => s + x.bytes, 0) || 1;
+  let got = 0;
+  arcProgress[arc] = 0; updateArcStatus();
+  const tick = n => { got += n; arcProgress[arc] = Math.min(99, Math.round(got / total * 100)); updateArcStatus(); };
+  const queue = shards.slice();
+  const p = Promise.all([0, 1, 2].map(async () => {
+    while (queue.length) { const sh = queue.shift(); await loadShard(arc, sh, tick); }
+  })).then(() => { arcReady[arc] = true; arcProgress[arc] = 100; updateArcStatus(); });
+  arcPromises[arc] = p;
+  p.catch(err => { console.error(err); delete arcPromises[arc]; arcProgress[arc] = -1; updateArcStatus(); });
+  return p;
+}
+
+function updateArcStatus() {
+  const el = document.getElementById('arcStatus');
+  if (!el) return;
+  const pr = arcProgress[searchArc];
+  if (arcReady[searchArc] || pr === undefined) el.textContent = '';
+  else if (pr < 0) el.textContent = 'تعذّر تحميل أرشيف ' + ARC_LABEL[searchArc] + '، تحقّق من الاتصال ثم أعد المحاولة.';
+  else el.textContent = 'جاري تجهيز أرشيف ' + ARC_LABEL[searchArc] + ' للبحث… ' + pr + '%';
+}
+
+function updateArcButtons() {
+  document.querySelectorAll('.source-btn').forEach(b => {
+    const on = b.dataset.arc === searchArc;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('.source-tab').forEach(b => b.classList.toggle('active', b.dataset.arc === listArc));
+}
+
+function setSearchArc(arc) {
+  if (!ARCS.includes(arc) || arc === searchArc) return;
+  searchArc = arc;
+  try { localStorage.setItem(ARC_KEY, arc); } catch (e) {}
+  updateArcButtons();
+  updateArcStatus();
+  ensureArchive(arc).catch(() => {});
+  const q = document.getElementById('mainSearch')?.value.trim();
+  if (q && q.length >= 2) doSearch(true);
+}
+
+function setListArc(arc) {
+  if (!ARCS.includes(arc)) return;
+  listArc = arc;
+  listPage = 1;
+  document.getElementById('listFilter').value = '';
+  updateArcButtons();
+  renderList();
+}
+
+// ==================== SEARCH WORKER ====================
 let searchWorker = null;
 let searchWorkerReady = false;
 
-// IndexedDB öffnen
-function openDatabase() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(IDB_NAME, IDB_VERSION);
-    
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve(request.result);
-    
-    request.onupgradeneeded = (event) => {
-      const db = event.target.result;
-      if (!db.objectStoreNames.contains(IDB_STORE)) {
-        db.createObjectStore(IDB_STORE, { keyPath: 'id' });
-      }
-    };
-  });
-}
-
-// Daten in IndexedDB speichern
-async function saveToIndexedDB(episodes, version) {
-  const db = await openDatabase();
-  const tx = db.transaction(IDB_STORE, 'readwrite');
-  const store = tx.objectStore(IDB_STORE);
-  
-  // Alte Daten löschen
-  store.clear();
-  
-  // Neue Daten speichern
-  for (const ep of episodes) {
-    store.put(ep);
-  }
-  
-  // Version speichern
-  localStorage.setItem(VERSION_KEY, version);
-  
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = () => { db.close(); resolve(); };
-    tx.onerror = () => { db.close(); reject(tx.error); };
-  });
-}
-
-// Daten aus IndexedDB laden
-async function loadFromIndexedDB() {
-  const db = await openDatabase();
-  const tx = db.transaction(IDB_STORE, 'readonly');
-  const store = tx.objectStore(IDB_STORE);
-  const request = store.getAll();
-  
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => { db.close(); resolve(request.result); };
-    request.onerror = () => { db.close(); reject(request.error); };
-  });
-}
-
-// Search Worker initialisieren
-function initSearchWorker(episodes) {
-  if (searchWorker) {
-    searchWorker.terminate();
-  }
-  
-  searchWorker = new Worker('search-worker.js');
-  
+function initSearchWorker() {
+  if (searchWorker) searchWorker.terminate();
+  searchWorker = new Worker('search-worker.js?v=3');
+  searchWorkerReady = true;
   searchWorker.onmessage = (e) => {
     const { type, data } = e.data;
-    
-    switch(type) {
-      case 'INIT_COMPLETE':
-        searchWorkerReady = true;
-        console.log('Search worker ready with', data.count, 'episodes');
-        break;
-        
-      case 'SEARCH_RESULTS':
-        handleSearchResults(data);
-        break;
-    }
+    if (type === 'SEARCH_RESULTS') handleSearchResults(data);
   };
-  
   searchWorker.onerror = (error) => {
     console.error('Search worker error:', error);
     searchWorkerReady = false;
+    searchWorker = null;
   };
-  
-  // Daten an Worker senden
-  searchWorker.postMessage({ type: 'INIT', data: { episodes } });
 }
 
 // Suchergebnisse vom Worker verarbeiten
@@ -2351,7 +2671,7 @@ function handleSearchResults(data) {
       return `
         <div class="snippet">
           <div class="snippet-timestamp">
-            <button class="timestamp-btn" onclick="event.stopPropagation(); jumpToEpisode(${ep.id}, ${snip.sec})">
+            <button class="timestamp-btn" onclick="event.stopPropagation(); jumpToEpisode('${ep.id}', ${snip.sec})">
               ${playIcon} ${snip.ts}
             </button>
             ${extPlayerBtn(ep.id, snip.sec)}
@@ -2366,7 +2686,7 @@ function handleSearchResults(data) {
         <div class="episode-header">
           <div class="episode-info">
             <div class="episode-meta">
-              <span class="episode-number">${String(ep.id).padStart(4, '0')}</span>
+              <span class="episode-number">${String(ep.n).padStart(4, '0')}</span>
               <span class="episode-date">📅 ${ep.date}</span>
             </div>
             <h3 class="episode-title">${ep.title}</h3>
@@ -2376,7 +2696,7 @@ function handleSearchResults(data) {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               ${ep.hits} مرة
             </div>
-            <button class="btn-view" onclick="openFullView(${ep.id}, ${ep.firstMatchSec})">
+            <button class="btn-view" onclick="openFullView('${ep.id}', ${ep.firstMatchSec})">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
               عرض
             </button>
@@ -2390,148 +2710,6 @@ function handleSearchResults(data) {
   console.log(`Search: ${totalEpisodes} episodes, ${totalHits} hits in ${searchTime.toFixed(0)}ms`);
 }
 
-// Version prüfen und ggf. Update laden
-async function checkForUpdates() {
-  try {
-    const response = await fetch('version.json?t=' + Date.now());
-    if (!response.ok) return null;
-    const serverVersion = await response.json();
-    const localVersion = localStorage.getItem(VERSION_KEY);
-    
-    if (localVersion !== serverVersion.version) {
-      console.log('New version available:', serverVersion.version);
-      return serverVersion;
-    }
-    return null;
-  } catch (e) {
-    console.log('Version check failed:', e);
-    return null;
-  }
-}
-
-// GZIP-Daten laden mit Fortschritt
-async function loadCompressedData(updateProgress, version) {
-  try {
-    // ?v=<version> umgeht den Service-Worker-Cache, damit neue Daten wirklich geladen werden
-    const response = await fetch('data.json.gz' + (version ? '?v=' + encodeURIComponent(version) : ''));
-    if (response.ok) {
-      const contentLength = response.headers.get('Content-Length');
-      const total = contentLength ? parseInt(contentLength, 10) : 23000000;
-      
-      const reader = response.body.getReader();
-      const chunks = [];
-      let received = 0;
-      
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        received += value.length;
-        if (updateProgress) updateProgress((received / total) * 100);
-      }
-      
-      const allChunks = new Uint8Array(received);
-      let position = 0;
-      for (const chunk of chunks) {
-        allChunks.set(chunk, position);
-        position += chunk.length;
-      }
-      
-      if (typeof DecompressionStream !== 'undefined') {
-        const ds = new DecompressionStream('gzip');
-        const blob = new Blob([allChunks]);
-        const decompressedStream = blob.stream().pipeThrough(ds);
-        const decompressedResponse = new Response(decompressedStream);
-        return await decompressedResponse.json();
-      }
-    }
-  } catch (e) {
-    console.log('GZIP failed, trying uncompressed...', e);
-  }
-  
-  const response = await fetch('data.json');
-  return await response.json();
-}
-
-// Haupt-Ladelogik mit IndexedDB
-async function loadDataWithCache() {
-  const progressEl = document.getElementById('loadingProgress');
-  const textEl = document.querySelector('.loading-text');
-  const updateProgress = (percent) => {
-    if (progressEl) progressEl.textContent = `${Math.round(percent)}%`;
-  };
-  const updateText = (text) => {
-    if (textEl) textEl.textContent = text;
-  };
-  
-  try {
-    // Prüfe ob IndexedDB verfügbar
-    if (!window.indexedDB) {
-      throw new Error('IndexedDB not supported');
-    }
-    
-    // Versuche aus IndexedDB zu laden
-    const localVersion = localStorage.getItem(VERSION_KEY);
-    if (localVersion) {
-      updateText('جاري تحميل من الذاكرة...');
-      updateProgress(50);
-      
-      const cachedData = await loadFromIndexedDB();
-      if (cachedData && cachedData.length > 0) {
-        updateProgress(100);
-        console.log('Loaded from IndexedDB:', cachedData.length, 'episodes');
-        
-        // Im Hintergrund auf Updates prüfen
-        checkForUpdates().then(async (newVersion) => {
-          if (newVersion) {
-            console.log('Downloading update in background...');
-            const newData = await loadCompressedData(null, newVersion.version);
-            await saveToIndexedDB(newData, newVersion.version);
-            
-            // Update Banner anzeigen
-            showUpdateBanner();
-          }
-        });
-        
-        return cachedData;
-      }
-    }
-    
-    // Erste Laden oder keine Daten in IndexedDB
-    updateText('جاري تحميل المكتبة...');
-    const versionResponse = await fetch('version.json?t=' + Date.now()).catch(() => null);
-    const version = (versionResponse && versionResponse.ok) ? (await versionResponse.json()).version : new Date().toISOString().split('T')[0];
-    const data = await loadCompressedData(updateProgress, version);
-    
-    // In IndexedDB speichern
-    updateText('جاري حفظ البيانات...');
-    
-    await saveToIndexedDB(data, version);
-    console.log('Saved to IndexedDB');
-    
-    return data;
-    
-  } catch (e) {
-    console.error('IndexedDB error, falling back to network:', e);
-    updateText('جاري تحميل المكتبة...');
-    return await loadCompressedData(updateProgress);
-  }
-}
-
-// Update Banner anzeigen
-function showUpdateBanner() {
-  const banner = document.createElement('div');
-  banner.id = 'updateBanner';
-  banner.innerHTML = `
-    <div style="position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--forest); color:#fff; padding:12px 24px; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.3); display:flex; align-items:center; gap:12px; z-index:10000; font-family:var(--font-heading);">
-      <span>🔄 تحديث جديد متاح</span>
-      <button onclick="location.reload()" style="background:var(--gold); color:var(--forest); border:none; padding:8px 16px; border-radius:8px; font-weight:600; cursor:pointer;">تحديث الآن</button>
-      <button onclick="this.parentElement.parentElement.remove()" style="background:transparent; color:#fff; border:none; padding:4px; cursor:pointer; opacity:0.7;">✕</button>
-    </div>
-  `;
-  document.body.appendChild(banner);
-}
-
 // ==================== ROUTING ====================
 function handleRoute() {
   const hash = window.location.hash || '#search';
@@ -2539,12 +2717,14 @@ function handleRoute() {
     showSearchView();
   } else if (hash === '#results') {
     showResultsView();
-  } else if (hash === '#list') {
+  } else if (hash === '#list' || hash.startsWith('#list/')) {
+    const arc = hash.split('/')[1];
+    if (ARCS.includes(arc)) listArc = arc;
     showListView();
   } else if (hash.startsWith('#episode/')) {
     const parts = hash.split('/');
-    const epId = parseInt(parts[1]);
-    const seconds = parts[2] ? parseInt(parts[2]) : 0;
+    const epId = parts[1] && getEp(parts[1]) ? getEp(parts[1]).id : null;
+    const seconds = parts[2] ? parseInt(parts[2]) || 0 : 0;
     if (epId) showFullView(epId, seconds);
     else showSearchView();
   } else {
@@ -2592,8 +2772,24 @@ function showListView() {
 function showFullView(epId, startSeconds = 0, searchQuery = null) {
   cleanup();
   
-  const ep = DB.find(e => e.id === epId);
+  const ep = getEp(epId);
   if (!ep) { navigateTo('#search', true); return; }
+  if (!ep.segments) {
+    // Volltext dieser Folge (nur ihre Teildatei) nachladen
+    currentView = 'episode';
+    currentEpisodeId = ep.id;
+    document.getElementById('searchView').style.display = 'none';
+    document.getElementById('listView').style.display = 'none';
+    document.getElementById('fullView').style.display = 'block';
+    document.getElementById('fullContent').innerHTML = '<div class="ep-loading"><div class="loading-spinner" style="margin:0 auto 12px"></div>جاري تحميل الحلقة…</div>';
+    const sh = shardFor(ep);
+    (sh ? loadShard(ep.arc, sh) : Promise.reject(new Error('no shard'))).then(() => {
+      if (currentEpisodeId === ep.id && location.hash.startsWith('#episode/')) showFullView(ep.id, startSeconds, searchQuery);
+    }).catch(() => {
+      if (currentEpisodeId === ep.id) document.getElementById('fullContent').innerHTML = '<div class="ep-loading">تعذّر تحميل الحلقة، تحقّق من الاتصال ثم أعد المحاولة.</div>';
+    });
+    return;
+  }
 
   currentView = 'episode';
   currentEpisodeId = epId;
@@ -2617,8 +2813,10 @@ function showFullView(epId, startSeconds = 0, searchQuery = null) {
           <div class="main-player" id="mainPlayer"></div>
           <div class="video-info">
             <div class="video-meta">
-              <span class="meta-badge">#${String(ep.id).padStart(4, '0')}</span>
+              <span class="meta-badge">${ARC_LABEL[ep.arc]}</span>
+              <span class="meta-badge">#${epNo(ep)}</span>
               <span class="meta-badge">${ep.date}</span>
+              <button class="tv-toggle" onclick="toggleTvPlayer()" title="عرض المشغّل كشاشة بزوايا مستديرة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="m8 2 4 4 4-4"/></svg><span>شاشة</span></button>
               <div class="font-size-controls fs-mobile" dir="ltr" title="حجم الخط"><button class="fs-btn fs-dec" onclick="changeFontScale(-1)" aria-label="تصغير الخط" title="تصغير الخط">A<span>−</span></button><button class="fs-pct" onclick="resetFontScale()" title="إعادة الخط إلى 100%">100%</button><button class="fs-btn fs-inc" onclick="changeFontScale(1)" aria-label="تكبير الخط" title="تكبير الخط">A<span>+</span></button></div>
             </div>
             <h1 class="video-title">${ep.title}</h1>
@@ -2672,7 +2870,7 @@ function showFullView(epId, startSeconds = 0, searchQuery = null) {
                   <button class="segment-copy-btn" onclick="copySegment(${i}, this, event)" title="نسخ نص المقطع" aria-label="نسخ نص المقطع">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                   </button>
-                  <button class="seg-ext-btn" onclick="openExternalPlayer(${ep.id}, ${seg.sec}, event)" title="تشغيل في تطبيق مشغّل آخر على جهازك من هذه الدقيقة" aria-label="مشغّل آخر">
+                  <button class="seg-ext-btn" onclick="openExternalPlayer('${ep.id}', ${seg.sec}, event)" title="تشغيل في تطبيق مشغّل آخر على جهازك من هذه الدقيقة" aria-label="مشغّل آخر">
                     ${EXT_ICON}<span>مشغّل آخر</span>
                   </button>
                 </div>
@@ -2774,6 +2972,7 @@ function showFullView(epId, startSeconds = 0, searchQuery = null) {
   
   // Sync font size controls on video page
   updateFontControls();
+  applyTvPlayer();
   
   window.scrollTo(0, 0);
 }
@@ -3163,7 +3362,7 @@ const EXT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const IS_ANDROID = /Android/i.test(navigator.userAgent);
 
 function extPlayerBtn(epId, sec, small = false) {
-  return `<button class="ext-player-btn${small ? ' small' : ''}" onclick="openExternalPlayer(${epId}, ${sec}, event)" title="تشغيل في تطبيق مشغّل على جهازك من هذه الدقيقة" aria-label="تشغيل في تطبيق خارجي">${EXT_ICON}</button>`;
+  return `<button class="ext-player-btn${small ? ' small' : ''}" onclick="openExternalPlayer('${epId}', ${sec}, event)" title="تشغيل في تطبيق مشغّل على جهازك من هذه الدقيقة" aria-label="تشغيل في تطبيق خارجي">${EXT_ICON}</button>`;
 }
 
 function getExtPlayerPref() {
@@ -3180,7 +3379,7 @@ function fmtSec(sec) {
 }
 
 function extLinks(epId, sec) {
-  const ep = (typeof DB !== 'undefined' && DB) ? DB.find(e => e.id === epId) : null;
+  const ep = getEp(epId);
   const vid = ep ? extractVideoId(ep.url) : null;
   if (!vid) return null;
   const t = Math.max(0, Math.floor(sec || 0));
@@ -3443,11 +3642,21 @@ function doSearch(fromLive = false) {
   document.getElementById('searchHistory').classList.remove('active');
   if (!fromLive) saveToSearchHistory(q);
 
+  // Archiv noch nicht vollständig geladen -> nach dem Laden automatisch suchen
+  const arc = searchArc;
+  if (!arcReady[arc]) {
+    showResultsPending(q, arc);
+    ensureArchive(arc).then(() => {
+      if (searchArc === arc && document.getElementById('mainSearch').value.trim() === q) doSearch(true);
+    }).catch(() => {});
+    return;
+  }
+
   // Verwende Web Worker wenn verfügbar
   if (searchWorkerReady && searchWorker) {
     searchWorker.postMessage({ 
       type: 'SEARCH', 
-      data: { query: q, smartMode: smartModeEnabled } 
+      data: { query: q, smartMode: smartModeEnabled, arc } 
     });
     return;
   }
@@ -3458,7 +3667,8 @@ function doSearch(fromLive = false) {
   const smartRegex = smartModeEnabled ? buildSmartRegex(q) : null;
   const simpleRegex = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
 
-  for (const ep of DB) {
+  for (const ep of EPS[arc]) {
+    if (!ep.segments) continue;
     let hits = 0;
     const snippets = [];
     let firstMatchSec = 0;
@@ -3515,7 +3725,7 @@ function doSearch(fromLive = false) {
       <div class="episode-header">
         <div class="episode-info">
           <div class="episode-meta">
-            <span class="episode-number">${String(ep.id).padStart(4, '0')}</span>
+            <span class="episode-number">${String(ep.n).padStart(4, '0')}</span>
             <span class="episode-date">📅 ${ep.date}</span>
           </div>
           <h3 class="episode-title">${ep.title}</h3>
@@ -3525,7 +3735,7 @@ function doSearch(fromLive = false) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             ${ep.hits} مرة
           </div>
-          <button class="btn-view" onclick="openFullView(${ep.id}, ${ep.firstMatchSec})">
+          <button class="btn-view" onclick="openFullView('${ep.id}', ${ep.firstMatchSec})">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
             عرض
           </button>
@@ -3536,7 +3746,7 @@ function doSearch(fromLive = false) {
           ${ep.snippets.map(snip => `
             <div class="snippet">
               <div class="snippet-timestamp">
-                <button class="timestamp-btn" onclick="event.stopPropagation(); jumpToEpisode(${ep.id}, ${snip.sec})">
+                <button class="timestamp-btn" onclick="event.stopPropagation(); jumpToEpisode('${ep.id}', ${snip.sec})">
                   ${playIcon} ${snip.ts}
                 </button>
                 ${extPlayerBtn(ep.id, snip.sec)}
@@ -3548,6 +3758,18 @@ function doSearch(fromLive = false) {
       ` : ''}
     </article>
   `).join('');
+}
+
+function showResultsPending(q, arc) {
+  document.getElementById('resultsSummary').classList.remove('active');
+  const hq = document.getElementById('resultsHeadingQuery');
+  if (hq) hq.textContent = q;
+  const ha = document.getElementById('resultsHeadingArc');
+  if (ha) ha.textContent = ARC_LABEL[arc];
+  document.getElementById('resultsHeading')?.classList.add('active');
+  document.getElementById('ctaBanner').style.display = 'none';
+  document.getElementById('results').innerHTML = `<div class="ep-loading"><div class="loading-spinner" style="margin:0 auto 12px"></div>جاري تجهيز أرشيف ${ARC_LABEL[arc]} للبحث… ستظهر النتائج تلقائيًا.</div>`;
+  maybeScrollToResults();
 }
 
 function clearSearch() {
@@ -3580,6 +3802,8 @@ function onResultsShown() {
   lastSearchQuery = q;
   const hq = document.getElementById('resultsHeadingQuery');
   if (hq) hq.textContent = q;
+  const ha = document.getElementById('resultsHeadingArc');
+  if (ha) ha.textContent = ARC_LABEL[searchArc];
   document.getElementById('resultsHeading')?.classList.add('active');
   updateResultsNav();
   // Route auf #results setzen, damit "Zurück" aus einer Folge wieder zu den Ergebnissen führt
@@ -3656,26 +3880,28 @@ function epDateKey(ep) {
   return m ? (+m[3]) * 10000 + (+m[2]) * 100 + (+m[1]) : 0;
 }
 
-// Fihrist: neueste Folge zuerst (nach Datum, bei gleichem Datum höhere Nummer zuerst)
+// Fihrist: neueste Folge zuerst (Nummern sind chronologisch: höchste Nummer = neueste)
 let sortedListCache = null;
 function getSortedList() {
-  if (!sortedListCache || sortedListCache.source !== DB || sortedListCache.len !== DB.length) {
-    const items = DB.slice().sort((a, b) => (epDateKey(b) - epDateKey(a)) || (b.id - a.id));
-    sortedListCache = { source: DB, len: DB.length, items };
+  if (!sortedListCache || sortedListCache.arc !== listArc || sortedListCache.len !== EPS[listArc].length) {
+    sortedListCache = { arc: listArc, len: EPS[listArc].length, items: EPS[listArc].slice().reverse() };
   }
   return sortedListCache.items;
 }
 
 function renderList() {
+  updateArcButtons();
   const filter = document.getElementById('listFilter').value.trim().toLowerCase();
   const all = getSortedList();
-  let filtered = filter ? all.filter(ep => String(ep.id).includes(filter) || ep.title.toLowerCase().includes(filter)) : all;
+  const nf = normAr(filter);
+  let filtered = filter ? all.filter(ep => String(ep.n) === filter.replace(/^0+/, '') || normAr(ep.title).includes(nf)) : all;
 
-  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  if (listPage > totalPages) listPage = totalPages;
   const start = (listPage - 1) * PAGE_SIZE;
   const pageItems = filtered.slice(start, start + PAGE_SIZE);
 
-  document.getElementById('listCount').textContent = `(${filtered.length} حلقة)`;
+  document.getElementById('listCount').textContent = `(${filtered.length.toLocaleString('en-US')} حلقة)`;
 
   const pagerHtml = `
     <button class="pagination-btn" onclick="changePage(-1)" ${listPage <= 1 ? 'disabled' : ''}>السابق</button>
@@ -3687,12 +3913,12 @@ function renderList() {
   document.getElementById('bottomPager').innerHTML = pagerHtml;
 
   document.getElementById('listContainer').innerHTML = pageItems.map(ep => `
-    <div class="directory-item">
+    <div class="directory-item" onclick="openFullView('${ep.id}')" style="cursor:pointer">
       <div class="directory-item-info">
-        <h3 class="directory-item-title">${String(ep.id).padStart(4, '0')} — ${ep.title}</h3>
-        <p class="directory-item-meta">📅 ${ep.date} · ${ep.segments.length} مقطع</p>
+        <h3 class="directory-item-title"><span class="ep-no">${epNo(ep)}</span>${escapeHtml(ep.title)}</h3>
+        <p class="directory-item-meta">📅 ${ep.date} · ${ep.segCount} مقطع</p>
       </div>
-      <button class="directory-item-btn" onclick="openFullView(${ep.id})">عرض</button>
+      <button class="directory-item-btn" onclick="event.stopPropagation(); openFullView('${ep.id}')">عرض</button>
     </div>
   `).join('');
 }
@@ -3727,6 +3953,21 @@ if ('serviceWorker' in navigator) {
       .catch(err => console.log('Service Worker error:', err));
   });
 }
+
+// ==================== TV-PLAYER (optional, nur CSS – kein zusätzlicher Download) ====================
+const TV_KEY = 'musaylima_tv_player';
+function applyTvPlayer() {
+  let on = false;
+  try { on = localStorage.getItem(TV_KEY) === '1'; } catch (e) {}
+  document.body.classList.toggle('tv-player', on);
+  document.querySelectorAll('.tv-toggle').forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+}
+function toggleTvPlayer() {
+  let on = false;
+  try { on = localStorage.getItem(TV_KEY) === '1'; localStorage.setItem(TV_KEY, on ? '0' : '1'); } catch (e) {}
+  applyTvPlayer();
+}
+applyTvPlayer();
 
 // ==================== INITIALIZE APP ====================
 // Check auth AFTER all variables are defined
