@@ -2000,6 +2000,25 @@ body.tv-player .main-player iframe { border-radius: 18px; }
   transition: opacity .2s, transform .2s; white-space: nowrap; box-shadow: var(--shadow-lg);
 }
 .back-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.nav-back { color: var(--forest); background: var(--bg-subtle); }
+.nav-back svg { color: var(--forest); }
+.to-top {
+  position: fixed; left: 16px; bottom: 18px; width: 42px; height: 42px; border-radius: 50%;
+  border: none; background: var(--forest); color: #fff; display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--shadow-lg); cursor: pointer; z-index: 9000; opacity: 0; pointer-events: none;
+  transform: translateY(10px); transition: opacity .2s, transform .2s;
+}
+.to-top svg { width: 22px; height: 22px; }
+.to-top.show { opacity: .92; pointer-events: auto; transform: none; }
+@media (max-width: 768px) {
+  .nav-back span { display: none; }
+  .nav-back { padding: 7px 7px; }
+}
+@media (max-width: 380px) {
+  .header-nav .nav-link[data-nav] span { font-size: 12px; }
+  .header-actions .fs-pct { display: none; }
+}
 </style>
 </head>
 <body>
@@ -2038,6 +2057,7 @@ body.tv-player .main-player iframe { border-radius: 18px; }
           </div>
         </div>
         <nav class="header-nav">
+          <button class="nav-link nav-back" id="navBack" onclick="appBack()" aria-label="رجوع" title="رجوع" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg><span>رجوع</span></button>
           <button class="nav-link active" data-nav="home" onclick="goHome()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>الرئيسية</span></button>
           <button class="nav-link" data-nav="results" id="navResults" onclick="openResultsView()" aria-label="نتائج البحث" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M8 8.5h4"/></svg><span>نتائج البحث</span></button>
           <button class="nav-link" data-nav="list" onclick="openListView()" aria-label="فهرس الحلقات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7"/><path d="M9 11h7"/></svg><span>فهرس الحلقات</span></button>
@@ -2227,6 +2247,7 @@ body.tv-player .main-player iframe { border-radius: 18px; }
   </footer>
 </div>
 
+<button class="to-top" id="toTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="إلى أعلى الصفحة" title="إلى أعلى الصفحة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg></button>
 <!-- YouTube IFrame API -->
 <script src="https://www.youtube.com/iframe_api"></script>
 
@@ -2838,12 +2859,30 @@ function handleRoute() {
 let lastExitBackAt = 0;
 let restoringScroll = null;
 
+// Wichtig: Chrome (Android) überspringt beim Zurück-Knopf Verlaufseinträge, die ohne
+// Benutzerinteraktion angelegt wurden. Daher wird der Schutz-Eintrag erst bei der ersten
+// Berührung/Taste angelegt (und nach jedem Auslösen bei der nächsten Berührung erneuert).
+let historyArmed = false;
+function isHomeHash(h) { return !h || h === '#' || h === '#search'; }
 function setupAppHistory() {
-  const route = location.hash || '#search';
-  const isHome = route === '#search' || route === '#' || route === '';
-  history.replaceState({ app: 'guard' }, '', '#search');
-  history.pushState({ app: 'home' }, '', '#search');
-  if (!isHome) history.pushState({ app: 'page' }, '', route);
+  const st = history.state || {};
+  if (st.app) { historyArmed = st.app !== 'guard'; return; }   // Reload: Verlauf besteht schon
+  history.replaceState({ app: 'guard' }, '', location.hash || '#search');
+}
+function armAppHistory() {
+  if (historyArmed) return;
+  const st = history.state || {};
+  if (st.app !== 'guard') { historyArmed = true; return; }
+  historyArmed = true;
+  history.pushState({ app: isHomeHash(location.hash) ? 'home' : 'page' }, '', location.hash || '#search');
+}
+['pointerup', 'touchend', 'keydown', 'click'].forEach(ev =>
+  window.addEventListener(ev, armAppHistory, { capture: true, passive: true }));
+
+function appBack() {
+  const st = history.state || {};
+  if (st.app === 'page') history.back();
+  else goHome();
 }
 
 function showBackToast(text) {
@@ -2865,11 +2904,18 @@ window.addEventListener('popstate', (e) => {
   // Offenes Fenster (externer Player) zuerst schließen
   if (document.getElementById('extModal')) closeExtModal();
   if (st.app === 'guard') {
+    historyArmed = false;
+    if (currentView !== 'search' || !isHomeHash(location.hash)) {
+      // Von einer Unterseite zurück -> Startseite (nicht verlassen)
+      history.replaceState({ app: 'guard' }, '', '#search');
+      armAppHistory();
+      handleRoute();
+      return;
+    }
     const now = Date.now();
     if (now - lastExitBackAt < 2500) { history.back(); return; }   // zweites Zurück: wirklich verlassen
     lastExitBackAt = now;
-    history.pushState({ app: 'home' }, '', '#search');
-    if (currentView !== 'search' || location.hash !== '#search') handleRoute();
+    armAppHistory();
     showBackToast('اضغط «رجوع» مرة أخرى للخروج من الموقع');
     return;
   }
@@ -3142,16 +3188,14 @@ function cleanup() {
 
 function updateNavActive(view) {
   document.querySelectorAll('.nav-link').forEach(link => link.classList.toggle('active', link.dataset.nav === view));
+  const nb = document.getElementById('navBack');
+  if (nb) nb.hidden = (view === 'home' || view === null && currentView === 'search');
   updateResultsNav();
 }
 
 function goHome() { navigateTo('#search'); }
 function openListView() { navigateTo('#list'); }
-function closeFullView() {
-  const st = history.state || {};
-  if (st.app === 'page') history.back();
-  else navigateTo('#search');
-}
+function closeFullView() { appBack(); }
 function openFullView(epId, seconds) {
   navigateTo(typeof seconds === 'number' ? `#episode/${epId}/${seconds}` : `#episode/${epId}`);
 }
@@ -4122,6 +4166,11 @@ function toggleTvPlayer() {
   applyTvPlayer();
 }
 applyTvPlayer();
+
+window.addEventListener('scroll', () => {
+  const b = document.getElementById('toTop');
+  if (b) b.classList.toggle('show', window.scrollY > 700 && currentView !== 'episode');
+}, { passive: true });
 
 // ==================== INITIALIZE APP ====================
 // Check auth AFTER all variables are defined
