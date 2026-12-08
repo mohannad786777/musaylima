@@ -1992,6 +1992,14 @@ body.tv-player .main-player iframe { border-radius: 18px; }
   .episode-title { font-size: calc(16px * min(var(--fs), 2)); }
   .results-heading svg { width: 18px; height: 18px; }
 }
+
+.back-toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px);
+  background: rgba(23, 43, 38, 0.95); color: #fff; padding: 10px 18px; border-radius: 100px;
+  font: 600 14px var(--font-heading); z-index: 10050; opacity: 0; pointer-events: none;
+  transition: opacity .2s, transform .2s; white-space: nowrap; box-shadow: var(--shadow-lg);
+}
+.back-toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
@@ -2522,6 +2530,7 @@ function loadApp() {
       initFontSize();
       updateArcButtons();
       if (window.Worker) initSearchWorker();
+      setupAppHistory();
       handleRoute();
       ensureArchive(searchArc).catch(() => {});   // Volltexte im Hintergrund laden
       cleanupShardCache();
@@ -2822,11 +2831,62 @@ function handleRoute() {
   }
 }
 
-window.addEventListener('popstate', handleRoute);
+// ==================== ZURÜCK-TASTE WIE IN EINER APP ====================
+// Verlauf: [Schutz-Eintrag] -> [Startseite] -> Seiten …
+// "Zurück" führt immer zur vorherigen Seite im Archiv; auf der Startseite erscheint ein Hinweis,
+// erst ein zweites "Zurück" innerhalb von 2,5 s verlässt den Aufruf.
+let lastExitBackAt = 0;
+let restoringScroll = null;
+
+function setupAppHistory() {
+  const route = location.hash || '#search';
+  const isHome = route === '#search' || route === '#' || route === '';
+  history.replaceState({ app: 'guard' }, '', '#search');
+  history.pushState({ app: 'home' }, '', '#search');
+  if (!isHome) history.pushState({ app: 'page' }, '', route);
+}
+
+function showBackToast(text) {
+  let t = document.getElementById('backToast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'backToast';
+    t.className = 'back-toast';
+    document.body.appendChild(t);
+  }
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove('show'), 2300);
+}
+
+window.addEventListener('popstate', (e) => {
+  const st = e.state || {};
+  // Offenes Fenster (externer Player) zuerst schließen
+  if (document.getElementById('extModal')) closeExtModal();
+  if (st.app === 'guard') {
+    const now = Date.now();
+    if (now - lastExitBackAt < 2500) { history.back(); return; }   // zweites Zurück: wirklich verlassen
+    lastExitBackAt = now;
+    history.pushState({ app: 'home' }, '', '#search');
+    if (currentView !== 'search' || location.hash !== '#search') handleRoute();
+    showBackToast('اضغط «رجوع» مرة أخرى للخروج من الموقع');
+    return;
+  }
+  restoringScroll = typeof st.y === 'number' ? st.y : null;
+  handleRoute();
+  if (restoringScroll !== null) {
+    const y = restoringScroll;
+    restoringScroll = null;
+    requestAnimationFrame(() => setTimeout(() => window.scrollTo(0, y), 30));
+  }
+});
 
 function navigateTo(route, replace = false) {
-  if (replace) history.replaceState(null, '', route);
-  else history.pushState(null, '', route);
+  // Scrollposition der aktuellen Seite merken, damit "Zurück" an dieselbe Stelle führt
+  try { history.replaceState(Object.assign({}, history.state || {}, { y: window.scrollY }), '', location.hash || '#search'); } catch (e) {}
+  if (replace) history.replaceState({ app: 'page' }, '', route);
+  else history.pushState({ app: route === '#search' ? 'home' : 'page' }, '', route);
   handleRoute();
 }
 
@@ -3088,7 +3148,8 @@ function updateNavActive(view) {
 function goHome() { navigateTo('#search'); }
 function openListView() { navigateTo('#list'); }
 function closeFullView() {
-  if (history.length > 1) history.back();
+  const st = history.state || {};
+  if (st.app === 'page') history.back();
   else navigateTo('#search');
 }
 function openFullView(epId, seconds) {
@@ -3871,7 +3932,7 @@ function clearSearch() {
   globalSearchQuery = '';
   globalSearchResults = [];
   updateResultsNav();
-  if (location.hash === '#results') history.replaceState(null, '', '#search');
+  if (location.hash === '#results') history.replaceState({ app: 'home' }, '', '#search');
 }
 
 // ==================== SEARCH RESULTS VIEW ====================
@@ -3897,7 +3958,10 @@ function onResultsShown() {
   document.getElementById('resultsHeading')?.classList.add('active');
   updateResultsNav();
   // Route auf #results setzen, damit "Zurück" aus einer Folge wieder zu den Ergebnissen führt
-  if (currentView === 'search' && location.hash !== '#results') history.replaceState(null, '', '#results');
+  if (currentView === 'search' && location.hash !== '#results') {
+    try { history.replaceState(Object.assign({}, history.state || {}, { y: 0 }), '', location.hash || '#search'); } catch (e) {}
+    history.pushState({ app: 'page' }, '', '#results');
+  }
   if (currentView === 'search') updateNavActive('results');
 }
 
