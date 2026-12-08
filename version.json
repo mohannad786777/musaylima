@@ -1,5 +1,15 @@
 {
-  "version": "2026-11-25-clean2",
-  "episodeCount": 2517,
-  "segmentCount": 205778
+  "version": "9854b2728b",
+  "m": {
+    "count": 2543,
+    "pages": 30801
+  },
+  "a": {
+    "count": 1234,
+    "pages": 5824
+  },
+  "k": {
+    "count": 532,
+    "pages": 5400
+  }
 }

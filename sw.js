@@ -1,16 +1,15 @@
 // Service Worker für Offline-Funktionalität
-const CACHE_NAME = 'musaylima-v7';
+const CACHE_NAME = 'musaylima-v8';
 const STATIC_ASSETS = [
   './musaylima.jpeg',
   './icon-192.png',
   './icon-512.png',
   './manifest.json',
-  './search-worker.js',
-  './version.json'
+  './search-worker.js'
 ];
 
 // Data cache - separate cache for large data file
-const DATA_CACHE_NAME = 'musaylima-data-v1';
+const DATA_CACHE_NAME = 'musaylima-catalog-v1';
 
 // Installation - Cache static assets only (NOT data.json - it's too large)
 self.addEventListener('install', event => {
@@ -52,40 +51,21 @@ self.addEventListener('fetch', event => {
     return;
   }
   
-  // data.json.gz - CACHE-FIRST mit Background Update (Stale-While-Revalidate)
-  if (url.pathname.endsWith('data.json.gz') || url.pathname.endsWith('data.json')) {
-    // Mit ?v=<version>: neue Datenversion -> immer vom Netz holen und als einzige Kopie cachen
-    if (url.searchParams.has('v')) {
-      const baseKey = new Request(url.origin + url.pathname);
-      event.respondWith(
-        fetch(event.request).then(networkResponse => {
-          if (networkResponse && networkResponse.status === 200) {
-            const copy = networkResponse.clone();
-            caches.open(DATA_CACHE_NAME).then(cache => cache.put(baseKey, copy));
-          }
-          return networkResponse;
-        }).catch(() => caches.open(DATA_CACHE_NAME).then(cache => cache.match(baseKey)))
-      );
-      return;
-    }
+  // Volltext-Teile (data/*.json.gz): werden von der Seite selbst in IndexedDB gecacht
+  if (url.pathname.endsWith('.json.gz')) return;
+
+  // Katalog + version.json: NETWORK-FIRST, offline aus dem Cache
+  if (url.pathname.endsWith('/data/catalog.json') || url.pathname.endsWith('version.json')) {
+    const key = new Request(url.origin + url.pathname);
     event.respondWith(
-      caches.open(DATA_CACHE_NAME).then(cache => {
-        return cache.match(event.request).then(cachedResponse => {
-          const fetchPromise = fetch(event.request).then(networkResponse => {
-            if (networkResponse && networkResponse.status === 200) {
-              cache.put(event.request, networkResponse.clone());
-            }
-            return networkResponse;
-          }).catch(() => null);
-          
-          // Return cached version immediately, update in background
-          return cachedResponse || fetchPromise;
-        });
-      })
+      fetch(event.request).then(res => {
+        if (res && res.status === 200) { const copy = res.clone(); caches.open(DATA_CACHE_NAME).then(c => c.put(key, copy)); }
+        return res;
+      }).catch(() => caches.open(DATA_CACHE_NAME).then(c => c.match(key)))
     );
     return;
   }
-  
+
   // HTML-Dateien - NETWORK-FIRST (immer neueste Version)
   if (event.request.destination === 'document' || 
       url.pathname.endsWith('.html') || 
