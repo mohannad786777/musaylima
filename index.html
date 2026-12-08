@@ -2224,8 +2224,9 @@ body.tv-player .main-player iframe { border-radius: 18px; }
 
 <script>
 // ==================== PASSWORD PROTECTION ====================
-const CORRECT_PASSWORD = 'khadab2026';
-const AUTH_KEY = 'musaylima_auth';
+const CORRECT_PASSWORD = '12308122026123';
+const AUTH_KEY = 'musaylima_auth_v2'; // neuer Schlüssel -> alle alten Anmeldungen ungültig
+try { localStorage.removeItem('musaylima_auth'); } catch (e) {}
 
 function checkPassword(e) {
   e.preventDefault();
