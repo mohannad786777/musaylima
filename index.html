@@ -1708,9 +1708,10 @@ mark { background: var(--gold); color: var(--forest); padding: 1px 4px; border-r
 }
 
 @media (hover: none) and (pointer: coarse) {
-  .btn-view, .btn-back, .btn-home, .search-btn, .timestamp-btn, .pagination-btn, .directory-item-btn, .transcript-action-btn, .transcript-nav-btn { min-height: 44px; }
+  .btn-back, .btn-home, .search-btn, .transcript-action-btn, .transcript-nav-btn { min-height: 44px; }
+  .btn-view, .timestamp-btn, .pagination-btn, .directory-item-btn, .episode-match-count { min-height: 34px; }
   .search-history-item, .search-mode-btn { min-height: 40px; }
-  .transcript-item { min-height: 60px; }
+  .transcript-item { min-height: 0; }
 }
 
 @media print {
@@ -1902,6 +1903,94 @@ body.tv-player .main-player iframe { border-radius: 18px; }
     box-shadow: 0 0 0 3px #0d1a17, 0 6px 18px rgba(0, 0, 0, 0.35);
   }
   body.tv-player .main-player iframe { border-radius: 14px; }
+}
+
+/* ==================== 2026-12b: KONTRAST + KOMPAKT ==================== */
+:root { --ink: #111613; --date-blue: #0B57D0; --yt-red: #E62117; --yt-red-dark: #B8170F; }
+/* Lesetext + Titel dunkel */
+.transcript-item-text, .snippet-text { color: var(--ink); }
+.episode-title, .directory-item-title, .video-title, .results-heading { color: var(--ink); }
+.video-title { color: #fff; }
+.directory-item-title { font-weight: 700; font-size: calc(16px * min(var(--fs), 2)); }
+.episode-title { font-size: calc(16.5px * min(var(--fs), 2)); line-height: 1.45; }
+/* Datum: kräftiges Blau */
+.episode-date, .directory-item-meta { color: var(--date-blue); font-weight: 600; }
+.directory-item-meta .seg-n { color: #5b6661; font-weight: 500; }
+.video-meta .meta-date { background: rgba(255,255,255,0.95) !important; color: var(--date-blue) !important; font-weight: 700; }
+/* Wiedergabe-/YouTube-Schaltflächen rot */
+.timestamp-btn { background: var(--yt-red); border-color: var(--yt-red); color: #fff; font-weight: 700; }
+.timestamp-btn svg, .timestamp-btn:hover svg { color: #fff; }
+.timestamp-btn:hover { background: var(--yt-red-dark); border-color: var(--yt-red-dark); }
+.ext-player-btn { color: var(--yt-red); border-color: rgba(230,33,23,0.35); }
+.ext-player-btn:hover { color: #fff; background: var(--yt-red); border-color: var(--yt-red); }
+.seg-play-icon { background: var(--yt-red) !important; color: #fff !important; }
+.seg-time-btn:hover .seg-play-icon, .transcript-item.active .seg-play-icon { background: var(--yt-red-dark) !important; }
+.seg-ext-btn { border-color: rgba(230,33,23,0.35); background: #fff; color: var(--yt-red-dark); }
+.seg-ext-btn svg { color: var(--yt-red) !important; }
+.seg-ext-btn:hover { background: var(--yt-red); border-color: var(--yt-red); color: #fff; }
+.seg-ext-btn:hover svg { color: #fff !important; }
+/* Fihrist kompakt */
+.directory-list { gap: 6px; }
+.directory-item { padding: 10px 16px; }
+.directory-item-title { margin: 0 0 2px; line-height: 1.45; }
+.directory-item-meta { margin: 0; line-height: 1.4; font-size: 13px; }
+.pagination { padding: 6px 10px; margin: 0 0 8px; }
+.pagination-btn { padding: 6px 16px; }
+#bottomPager { margin-top: 8px; }
+/* Suchergebnisse kompakt */
+.results-summary.active { padding: 10px 16px; margin-bottom: 12px; gap: 10px; }
+.results-stat-icon { width: 30px; height: 30px; }
+.episodes-grid { gap: 10px; }
+.episode-card { padding: 14px 18px; }
+.episode-header { margin-bottom: 4px; gap: 12px; }
+.episode-meta { margin-bottom: 4px; gap: 10px; }
+.episode-snippets { margin-top: 8px; padding-top: 6px; }
+.snippet { padding: 8px 0; gap: 10px; }
+.snippet-text { line-height: 1.75; }
+.episode-match-count, .btn-view { padding: 6px 12px; }
+.results-heading { margin-bottom: 10px; }
+@media (max-width: 768px) {
+  .directory-item { padding: 9px 12px !important; gap: 8px !important; }
+  .directory-item-btn { padding: 6px 12px; font-size: 13px; }
+  .pagination { padding: 4px 6px; }
+  .pagination-btn { padding: 5px 14px; }
+  .results-summary.active { flex-direction: row !important; align-items: center !important; text-align: start; }
+  .results-info { gap: 14px; }
+  .results-stat-value { font-size: 16px; }
+  .results-clear { padding: 6px 12px; font-size: 13px; white-space: nowrap; }
+  .episode-card { padding: 12px 14px; }
+  /* Kopf der Karte: Nummer+Datum, Titel, dann kleine Aktionen in einer Zeile */
+  .episode-header { flex-direction: column; align-items: stretch; gap: 8px; }
+  .episode-actions { justify-content: flex-start; }
+  .episode-actions > * { flex: 0 0 auto !important; }
+  .episode-match-count, .btn-view { padding: 5px 12px; font-size: 13px; }
+  .snippet { flex-direction: column; gap: 4px !important; padding: 8px 0; }
+  .snippet-timestamp { gap: 6px; }
+  .timestamp-btn { padding: 4px 10px; font-size: 12.5px; }
+  .ext-player-btn { width: 28px; height: 28px; }
+  .results-heading { font-size: 16px; margin-bottom: 8px; }
+  .transcript-item { padding: 10px 14px; }
+}
+
+/* 2026-12b: Feinschliff */
+.transcript-timestamp { color: var(--ink) !important; font-weight: 700; }
+.results-stat-label, .pagination-info, .directory-count { color: #3f4a45; }
+.source-tabs { margin-bottom: 10px; }
+.source-tab { padding-top: 6px; padding-bottom: 8px; }
+@media (max-width: 768px) {
+  .list-body { padding-top: 10px; }
+  .directory-header { margin-bottom: 8px; gap: 8px; }
+  .directory-search input { padding-top: 9px; padding-bottom: 9px; }
+  .source-tabs { margin-bottom: 8px; }
+  .pagination { border-radius: var(--radius-md); }
+  /* Treffer: Zeitknopf am Zeilenanfang, Text fließt daneben */
+  .snippet { display: block !important; padding: 7px 0; }
+  .snippet::after { content: ''; display: block; clear: both; }
+  .snippet-timestamp { float: right; margin: 3px 0 0 8px; }
+  .snippet-text { line-height: 1.7; }
+  .episode-header { gap: 6px; }
+  .episode-title { font-size: calc(16px * min(var(--fs), 2)); }
+  .results-heading svg { width: 18px; height: 18px; }
 }
 </style>
 </head>
@@ -2815,7 +2904,7 @@ function showFullView(epId, startSeconds = 0, searchQuery = null) {
             <div class="video-meta">
               <span class="meta-badge">${ARC_LABEL[ep.arc]}</span>
               <span class="meta-badge">#${epNo(ep)}</span>
-              <span class="meta-badge">${ep.date}</span>
+              <span class="meta-badge meta-date">${ep.date}</span>
               <button class="tv-toggle" onclick="toggleTvPlayer()" title="عرض المشغّل كشاشة بزوايا مستديرة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="m8 2 4 4 4-4"/></svg><span>شاشة</span></button>
               <div class="font-size-controls fs-mobile" dir="ltr" title="حجم الخط"><button class="fs-btn fs-dec" onclick="changeFontScale(-1)" aria-label="تصغير الخط" title="تصغير الخط">A<span>−</span></button><button class="fs-pct" onclick="resetFontScale()" title="إعادة الخط إلى 100%">100%</button><button class="fs-btn fs-inc" onclick="changeFontScale(1)" aria-label="تكبير الخط" title="تكبير الخط">A<span>+</span></button></div>
             </div>
@@ -3916,7 +4005,7 @@ function renderList() {
     <div class="directory-item" onclick="openFullView('${ep.id}')" style="cursor:pointer">
       <div class="directory-item-info">
         <h3 class="directory-item-title"><span class="ep-no">${epNo(ep)}</span>${escapeHtml(ep.title)}</h3>
-        <p class="directory-item-meta">📅 ${ep.date} · ${ep.segCount} مقطع</p>
+        <p class="directory-item-meta">📅 ${ep.date} <span class="seg-n">· ${ep.segCount} مقطع</span></p>
       </div>
       <button class="directory-item-btn" onclick="event.stopPropagation(); openFullView('${ep.id}')">عرض</button>
     </div>
