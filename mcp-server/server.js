@@ -435,10 +435,10 @@ async function listEpisodes(args) {
   };
 }
 
-async function stats() {
+async function stats(args = {}) {
   await ensureCatalog();
   const out = { data_version: CATALOG.version, archives: [] };
-  for (const arc of ARC_KEYS) {
+  for (const arc of (args.archive && args.archive !== 'all' ? arcList(args.archive) : ARC_KEYS)) {
     const c = CATALOG.archives[arc];
     if (!c) continue;
     const eps = c.eps.slice().sort((x, y) => dateKey(x[2]) - dateKey(y[2]) || x[0] - y[0]);
@@ -453,6 +453,38 @@ async function stats() {
   return out;
 }
 
+// ==================== رابط مستقل لكل أرشيف ====================
+// /mcp/<الرمز>/m  أو /a أو /k  (أو /mcp/m ... بلا رمز): خادم خاص بأرشيف واحد،
+// أدواته بلا خيار archive، واسمه وتعليماته باسم ذلك الأرشيف. الرابط /mcp/<الرمز> الجامع باقٍ كما هو.
+const ARC_ALIAS = { m: 'm', musaylima: 'm', a: 'a', asid: 'a', k: 'k', kullab: 'k' };
+const ARC_META = {
+  m: { slug: 'musaylima', label: 'مسيلمة', who: 'مسيلمة العشاب (الدكتور محمد فائد)' },
+  a: { slug: 'asid', label: 'عصيد', who: 'أحمد عصيد' },
+  k: { slug: 'kullab', label: 'كُلاب', who: 'عبد الخالق كُلاب' },
+};
+const LOCKED = {};
+function lockedView(arc) {
+  if (LOCKED[arc]) return LOCKED[arc];
+  const M = ARC_META[arc];
+  const tools = TOOLS.map(t => {
+    const props = { ...t.inputSchema.properties };
+    delete props.archive;
+    let d = t.description
+      .replace(/ثلاثة أرشيفات:[^؛]*؛ اختر بـ archive\. /, '')
+      .replace('أعطِ archive وepisode_id', 'أعطِ episode_id')
+      .replace(/لكل أرشيف \(مسيلمة، عصيد، كُلاب\)/, 'للأرشيف');
+    return { ...t, description: 'أرشيف ' + M.label + ' (' + M.who + '): ' + d, inputSchema: { ...t.inputSchema, properties: props } };
+  });
+  return LOCKED[arc] = {
+    arc, tools,
+    info: { name: M.slug + '-archive', title: 'أرشيف ' + M.label, version: SERVER_INFO.version },
+    instructions:
+      'أرشيف ' + M.label + ': تفريغات نصية آلية لحلقات يوتيوب ' + M.who + ' مع التوقيتات. ' +
+      'ابدأ بـ search_transcripts، ثم اقرأ السياق بـ get_transcript (around_sec) قبل نسبة كلام إليه. ' +
+      'انقل النص كما ورد في التفريغ، وأرفق مع كل استشهاد عنوان الحلقة وتاريخها ورابط يوتيوب بالتوقيت. لا تنسب إليه ما لم يرد في نتائج الأدوات.',
+  };
+}
+
 const HANDLERS = { search_transcripts: searchTranscripts, get_transcript: getTranscript, list_episodes: listEpisodes, archive_stats: stats };
 
 // ==================== بروتوكول MCP (JSON-RPC 2.0) ====================
@@ -462,7 +494,8 @@ const INSTRUCTIONS =
   'ابدأ بـ search_transcripts (واختر archive إن سأل المستخدم عن غير مسيلمة، أو all للثلاثة)، ثم اقرأ السياق بـ get_transcript (بنفس archive وepisode_id) قبل نسبة كلام إلى أحد. ' +
   'انقل النص كما ورد في التفريغ، وأرفق مع كل استشهاد عنوان الحلقة وتاريخها ورابط يوتيوب بالتوقيت. لا تنسب إلى أحد ما لم يرد في نتائج الأدوات.';
 
-async function handle(msg) {
+async function handle(msg, lock = null) {
+  const view = lock ? lockedView(lock) : null;
   const { id, method, params = {} } = msg;
   const isNotification = id === undefined || id === null;
   const ok = result => ({ jsonrpc: '2.0', id, result });
@@ -473,17 +506,19 @@ async function handle(msg) {
       case 'initialize': {
         preload(); // ابدأ التحميل مبكرًا
         const v = SUPPORTED_PROTOCOLS.includes(params.protocolVersion) ? params.protocolVersion : SUPPORTED_PROTOCOLS[0];
-        return ok({ protocolVersion: v, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
+        return ok({ protocolVersion: v, capabilities: { tools: { listChanged: false } }, serverInfo: view ? view.info : SERVER_INFO, instructions: view ? view.instructions : INSTRUCTIONS });
       }
       case 'ping': return ok({});
-      case 'tools/list': return ok({ tools: TOOLS });
+      case 'tools/list': return ok({ tools: view ? view.tools : TOOLS });
       case 'tools/call': {
         const fn = HANDLERS[params.name];
         if (!fn) return err(-32602, 'أداة غير معروفة: ' + params.name);
         try {
           maybeRefresh();
           if (refreshing) await refreshing; // إن بدأ تحديث للبيانات فانتظره لتأتي النتيجة من أحدث نسخة
-          const data = await fn(params.arguments || {});
+          const args = { ...(params.arguments || {}) };
+          if (view) args.archive = view.arc; // الرابط الخاص بأرشيف لا يرى غيره
+          const data = await fn(args);
           return ok({ content: [{ type: 'text', text: JSON.stringify(data, null, 1) }], structuredContent: data, isError: false });
         } catch (e) {
           return ok({ content: [{ type: 'text', text: 'خطأ: ' + e.message }], isError: true });
@@ -500,16 +535,20 @@ async function handle(msg) {
   }
 }
 
-async function handleBody(body) {
+async function handleBody(body, lock = null) {
   if (Array.isArray(body)) {
-    const out = (await Promise.all(body.map(handle))).filter(Boolean);
+    const out = (await Promise.all(body.map(m => handle(m, lock)))).filter(Boolean);
     return out.length ? out : null;
   }
-  return handle(body);
+  return handle(body, lock);
 }
 
 // ==================== stdio ====================
 function runStdio() {
+  // node server.js --stdio --archive=a  ← أرشيف واحد فقط
+  const opt = (process.argv.find(x => x.startsWith('--archive=')) || '').split('=')[1];
+  const lock = opt ? ARC_ALIAS[opt.toLowerCase()] : null;
+  if (opt && !lock) { log('قيمة --archive غير صحيحة: ' + opt); process.exit(1); }
   let buf = '';
   process.stdin.setEncoding('utf8');
   process.stdin.on('data', async chunk => {
@@ -521,7 +560,7 @@ function runStdio() {
       if (!line) continue;
       let msg;
       try { msg = JSON.parse(line); } catch { process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }) + '\n'); continue; }
-      const res = await handleBody(msg);
+      const res = await handleBody(msg, lock);
       if (res) process.stdout.write(JSON.stringify(res) + '\n');
     }
   });
@@ -548,13 +587,21 @@ function runHttp() {
     const url = new URL(req.url, 'http://x');
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
     if (url.pathname === '/' || url.pathname === '/health') {
-      return send(res, 200, { ok: true, server: SERVER_INFO, data_version: CATALOG ? CATALOG.version : null, archives_loaded: Object.values(ARCHIVES).filter(a => a.ready).map(a => a.key), mcp_endpoint: TOKEN ? '/mcp/<token>' : '/mcp' });
+      return send(res, 200, { ok: true, server: SERVER_INFO, data_version: CATALOG ? CATALOG.version : null, archives_loaded: Object.values(ARCHIVES).filter(a => a.ready).map(a => a.key), mcp_endpoint: TOKEN ? '/mcp/<token>' : '/mcp', per_archive: ['m', 'a', 'k'].map(a => (TOKEN ? '/mcp/<token>/' : '/mcp/') + a) });
     }
     const parts = url.pathname.split('/').filter(Boolean);
     if (parts[0] !== 'mcp') return send(res, 404, { error: 'not found' });
+    const rest = parts.slice(1);
     if (TOKEN) {
       const bearer = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-      if (!TOKENS.has(parts[1]) && !TOKENS.has(bearer)) return send(res, 401, { error: 'unauthorized' });
+      if (TOKENS.has(rest[0])) rest.shift();
+      else if (!TOKENS.has(bearer)) return send(res, 401, { error: 'unauthorized' });
+    }
+    // ما بقي بعد الرمز: لا شيء = الجامع، أو m/a/k (أو musaylima/asid/kullab) = أرشيف واحد
+    let lock = null;
+    if (rest.length) {
+      lock = ARC_ALIAS[rest[0].toLowerCase()];
+      if (!lock || rest.length > 1) return send(res, 404, { error: 'not found' });
     }
     if (req.method === 'GET') return send(res, 405, { error: 'SSE stream not offered; use POST' }, { Allow: 'POST' });
     if (req.method === 'DELETE') return send(res, 200, {});
@@ -566,7 +613,7 @@ function runHttp() {
     req.on('end', async () => {
       let body;
       try { body = JSON.parse(raw); } catch { return send(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }); }
-      const out = await handleBody(body);
+      const out = await handleBody(body, lock);
       if (!out) { res.writeHead(202, cors); return res.end(); }
       send(res, 200, out);
     });
