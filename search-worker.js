@@ -1,54 +1,28 @@
-// Search Web Worker - Führt Suche im Hintergrund aus ohne UI zu blockieren
+// Search Web Worker – sucht im Hintergrund, getrennt nach Archiv (m = مسيلمة, a = عصيد, k = كُلاب)
+// Daten kommen teilweise (je Teildatei) per 'ADD'; Normalisierung (Hamza/Ta marbuta) einmalig vorab.
 
-let DB = [];
-let searchIndex = []; // Vorab-normalisierter Index für schnellere Suche
+const ARCHIVES = { m: [], a: [], k: [] };
 
-// Nachricht vom Haupt-Thread empfangen
-self.onmessage = function(e) {
+self.onmessage = function (e) {
   const { type, data } = e.data;
-  
-  switch(type) {
-    case 'INIT':
-      DB = data.episodes;
-      buildSearchIndex();
-      self.postMessage({ type: 'INIT_COMPLETE', data: { count: DB.length } });
-      break;
-      
-    case 'SEARCH':
-      const results = performSearch(data.query, data.smartMode);
-      self.postMessage({ type: 'SEARCH_RESULTS', data: results });
-      break;
+  if (type === 'ADD') {
+    const list = ARCHIVES[data.arc] || (ARCHIVES[data.arc] = []);
+    for (const ep of data.episodes) {
+      list.push({
+        id: ep.id, n: ep.n, title: ep.title, titleNorm: normAr(ep.title), date: ep.date, url: ep.url,
+        segments: ep.s.map(([sec, txt]) => ({ sec, txt, txtNorm: normAr(txt) }))
+      });
+    }
+  } else if (type === 'SEARCH') {
+    self.postMessage({ type: 'SEARCH_RESULTS', data: performSearch(data.query, data.smartMode, data.arc || 'm') });
   }
 };
 
-// Erstelle vorab-normalisierten Suchindex
-function buildSearchIndex() {
-  console.log('Building search index...');
-  const startTime = performance.now();
-  
-  searchIndex = DB.map(ep => ({
-    id: ep.id,
-    title: ep.title,
-    titleNorm: normAr(ep.title),
-    date: ep.date,
-    url: ep.url,
-    segments: ep.segments.map(seg => ({
-      ts: seg.ts,
-      sec: seg.sec,
-      txt: seg.txt,
-      txtNorm: normAr(seg.txt) // Vorab normalisiert!
-    }))
-  }));
-  
-  const endTime = performance.now();
-  console.log(`Search index built in ${(endTime - startTime).toFixed(0)}ms`);
-}
-
-// Arabische Text-Normalisierung
+// Arabische Text-Normalisierung (identisch zur Seite)
 function normAr(s) {
   if (!s) return '';
   return s
-    .replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F\uFEFF]/g, '')
+    .replace(/[ً-ٰٟـ​-‏﻿]/g, '')
     .replace(/[أإآٱ]/g, 'ا')
     .replace(/[ؤئ]/g, 'ء')
     .replace(/ة/g, 'ه')
@@ -56,75 +30,39 @@ function normAr(s) {
     .toLowerCase();
 }
 
-// Suche durchführen
-function performSearch(query, smartMode) {
-  if (!query || query.length < 2) return { results: [], totalHits: 0 };
-  
+function fmtSec(sec) {
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
+}
+
+function performSearch(query, smartMode, arc) {
+  if (!query || query.length < 2) return { results: [], totalHits: 0, totalEpisodes: 0, searchTime: 0 };
   const startTime = performance.now();
   const results = [];
   const normQ = normAr(query);
   let totalHits = 0;
-  
-  for (const ep of searchIndex) {
+
+  for (const ep of (ARCHIVES[arc] || [])) {
     let hits = 0;
     const snippets = [];
-    let firstMatchSec = 0;
-    
+    let firstMatchSec = -1;
     for (const seg of ep.segments) {
-      let matched = false;
-      
-      if (smartMode) {
-        if (seg.txtNorm.includes(normQ)) {
-          matched = true;
-          hits += (seg.txtNorm.split(normQ).length - 1);
-        }
-      } else {
-        if (seg.txt.includes(query)) {
-          matched = true;
-          hits += (seg.txt.split(query).length - 1);
-        }
-      }
-      
-      if (matched) {
-        if (firstMatchSec === 0) firstMatchSec = seg.sec;
-        if (snippets.length < 3) {
-          snippets.push({
-            ts: seg.ts,
-            sec: seg.sec,
-            text: seg.txt.substring(0, 200)
-          });
-        }
+      let c = 0;
+      if (smartMode) { if (seg.txtNorm.includes(normQ)) c = seg.txtNorm.split(normQ).length - 1; }
+      else if (seg.txt.includes(query)) c = seg.txt.split(query).length - 1;
+      if (c) {
+        hits += c;
+        if (firstMatchSec < 0) firstMatchSec = seg.sec;
+        if (snippets.length < 3) snippets.push({ ts: fmtSec(seg.sec), sec: seg.sec, text: seg.txt.substring(0, 200) });
       }
     }
-    
-    // Titel auch durchsuchen
-    if (smartMode && ep.titleNorm.includes(normQ)) hits++;
-    else if (!smartMode && ep.title.includes(query)) hits++;
-    
+    if (smartMode ? ep.titleNorm.includes(normQ) : ep.title.includes(query)) hits++;
     if (hits > 0) {
       totalHits += hits;
-      results.push({
-        id: ep.id,
-        title: ep.title,
-        date: ep.date,
-        url: ep.url,
-        hits,
-        snippets,
-        firstMatchSec
-      });
+      results.push({ id: ep.id, n: ep.n, title: ep.title, date: ep.date, url: ep.url, hits, snippets, firstMatchSec: Math.max(0, firstMatchSec) });
     }
   }
-  
-  // Nach Treffern sortieren
-  results.sort((a, b) => b.hits - a.hits);
-  
+  results.sort((a, b) => b.hits - a.hits || b.n - a.n);
   const endTime = performance.now();
-  console.log(`Search completed in ${(endTime - startTime).toFixed(0)}ms, found ${results.length} episodes`);
-  
-  return {
-    results: results.slice(0, 50), // Max 50 Ergebnisse
-    totalHits,
-    totalEpisodes: results.length,
-    searchTime: endTime - startTime
-  };
+  return { results: results.slice(0, 50), totalHits, totalEpisodes: results.length, searchTime: endTime - startTime };
 }
