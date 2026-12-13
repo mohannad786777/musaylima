@@ -1,11 +1,11 @@
 {
   "name": "musaylima-mcp",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "MCP server for searching the Musaylima transcript archive",
   "main": "server.js",
   "bin": { "musaylima-mcp": "server.js" },
   "scripts": {
-    "start": "DATA_PATH=/nonexistent node --max-old-space-size=300 server.js",
+    "start": "node --max-old-space-size=300 server.js",
     "stdio": "node server.js --stdio"
   },
   "engines": { "node": ">=18" },
