@@ -154,6 +154,49 @@ function ensureArchive(arc) {
 async function ensureAll() { for (const arc of ARC_KEYS) await ensureArchive(arc); }
 function preload() { ensureAll().catch(e => log('load error', e.message)); }
 
+// ==================== التحديث التلقائي ====================
+// كل 5 دقائق (عند وصول طلب) يقارن رقم نسخة البيانات في version.json على GitHub بالنسخة المحمّلة؛
+// فإن تغيّرت أعاد تحميل الأرشيفات واحدًا واحدًا (يُفرَّغ القديم قبل تحميل الجديد فلا تتضاعف الذاكرة).
+const CHECK_EVERY_MS = (+process.env.REFRESH_MINUTES || 5) * 60 * 1000;
+let lastCheck = Date.now();
+let refreshing = null;
+
+async function remoteVersion() {
+  const dir = process.env.DATA_DIR;
+  if (dir) {
+    const f = path.join(dir, 'catalog.json');
+    return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).version : null;
+  }
+  const base = process.env.DATA_BASE_URL || DEFAULT_BASE;
+  const res = await fetch(new URL('../version.json', base.endsWith('/') ? base : base + '/'), { cache: 'no-store' });
+  if (!res.ok) return null;
+  return (await res.json()).version || null;
+}
+
+async function reloadAll(newVersion) {
+  log('data changed', CATALOG && CATALOG.version, '→', newVersion, '— reloading');
+  // انتظر أي تحميل جارٍ ثم ابدأ من جديد
+  await Promise.allSettled([loadingCatalog, ...Object.values(loadingArc)]);
+  CATALOG = null; loadingCatalog = null;
+  for (const arc of ARC_KEYS) {
+    if (ARCHIVES[arc]) { ARCHIVES[arc].eps = []; ARCHIVES[arc].ready = false; }
+    loadingArc[arc] = null;
+  }
+  BY_KEY.clear();
+  if (global.gc) global.gc();
+  await ensureAll();
+  log('reloaded', CATALOG.version);
+}
+
+function maybeRefresh() {
+  if (refreshing || Date.now() - lastCheck < CHECK_EVERY_MS) return;
+  lastCheck = Date.now();
+  refreshing = (async () => {
+    const v = await remoteVersion();
+    if (v && CATALOG && v !== CATALOG.version) await reloadAll(v);
+  })().catch(e => log('refresh error', e.message)).finally(() => { refreshing = null; });
+}
+
 function arcList(a) {
   if (!a || a === 'm') return ['m'];
   if (a === 'all') return ARC_KEYS.slice();
@@ -438,6 +481,8 @@ async function handle(msg) {
         const fn = HANDLERS[params.name];
         if (!fn) return err(-32602, 'أداة غير معروفة: ' + params.name);
         try {
+          maybeRefresh();
+          if (refreshing) await refreshing; // إن بدأ تحديث للبيانات فانتظره لتأتي النتيجة من أحدث نسخة
           const data = await fn(params.arguments || {});
           return ok({ content: [{ type: 'text', text: JSON.stringify(data, null, 1) }], structuredContent: data, isError: false });
         } catch (e) {

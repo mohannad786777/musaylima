@@ -4,3 +4,6 @@ data.min.json
 
 # MCP server (not part of the static site)
 mcp-server/
+
+# بيانات خادم MCP (لا يحتاجها الموقع)
+data.json.gz
