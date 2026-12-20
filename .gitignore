@@ -27,3 +27,6 @@ node_modules/
 # Temporary files
 *.tmp
 *.temp
+
+# ملفات قواعد البيانات المبنية (كبيرة، لا تُرفع)
+dist/
