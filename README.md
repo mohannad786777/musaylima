@@ -55,6 +55,9 @@ python3 tools/build_data.py --m "حلقات_مسيلمة_الجديدة"
 
 # بعد كل بناء: ملف خادم MCP (أرشيف مسيلمة) بالاسم نفسه data.json.gz في جذر المستودع
 python3 tools/build_mcp_data.py
+
+# نسخة SQLite للحفظ مع فهرس بحث سريع FTS5 (لا تُرفع إلى المستودع)
+python3 tools/build_sqlite.py /path/musaylima.sqlite
 ```
 
 خادم MCP يقرأ `data.json.gz` من فرع `main`، فيكفي تحديث هذا الملف ليرى الخادم الحلقات الجديدة (بعد إعادة تشغيله أو استيقاظه). الملف مستثنى من نشر الموقع في `.assetsignore`.
