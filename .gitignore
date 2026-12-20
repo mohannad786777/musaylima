@@ -27,3 +27,6 @@ node_modules/
 # Temporary files
 *.tmp
 *.temp
+
+# نسخة SQLite (تُسلَّم للحفظ ولا تُرفع)
+*.sqlite
