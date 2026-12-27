@@ -30,3 +30,6 @@ node_modules/
 
 # ملفات قواعد البيانات المبنية (كبيرة، لا تُرفع)
 dist/
+
+# Python cache
+__pycache__/
