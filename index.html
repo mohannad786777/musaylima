@@ -1912,7 +1912,7 @@ body.tv-player .main-player iframe { border-radius: 18px; }
   background: #fff !important; color: var(--date-blue) !important; font-weight: 800;
 }
 #fullView#fullView .video-title {
-  font-size: calc(clamp(18px, 13px + 1.35vw, 27px) * min(var(--fs), 1.4)); line-height: 1.5; font-weight: 700;
+  font-size: clamp(16px, 11px + 1.2vw, 23px); line-height: 1.5; /* fest: nur der Text wächst mit A+ */ font-weight: 700;
   margin: 8px 0 2px; overflow-wrap: anywhere; -webkit-line-clamp: 3;
 }
 /* das Element selbst ist ltr, daher physische Ränder: ganz nach links */
@@ -1927,6 +1927,20 @@ body.tv-player .main-player iframe { border-radius: 18px; }
   #fullView#fullView .video-meta .meta-date { font-size: 14px; padding: 6px; }
   #fullView#fullView .video-meta .fs-pct { display: none; }
 }
+
+/* Leiste unter dem Video ein-/ausblenden */
+.meta-center { display: inline-flex; align-items: center; gap: 6px; margin: 0 auto; }
+#fullView#fullView .video-meta .fs-mobile { margin-right: 0; }
+.strip-btn, .strip-show {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+  color: #fff; font: 600 13px var(--font-heading); -webkit-tap-highlight-color: transparent;
+}
+.strip-btn { height: 30px; padding: 0 10px; border-radius: 100px; border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.1); }
+.strip-btn:hover { background: rgba(255,255,255,0.2); }
+.strip-btn svg, .strip-show svg { width: 16px; height: 16px; }
+.strip-show { display: none; width: 100%; height: 30px; padding: 0; border: none; background: var(--forest); }
+body.strip-hidden .strip-show { display: flex; }
+body.strip-hidden #fullView#fullView .video-info { display: none; }
 
 /* ==================== VIDEO-FASSADE (Vorschaubild bis zum Antippen) ==================== */
 /* Fassade trägt ebenfalls .main-player und liegt in derselben Grid-Zelle -> immer exakt gleiche Maße */
@@ -3301,12 +3315,14 @@ function showFullView(epId, startSeconds = 0, searchQuery = null) {
             <div class="main-player" id="mainPlayer"></div>
             ${videoId ? playerCoverHtml(videoId) + playerFacadeHtml(videoId) : ''}
           </div>
-          <div class="video-info">
+          <button class="strip-show" type="button" onclick="toggleInfoStrip()" aria-controls="videoInfo" title="إظهار العنوان والتاريخ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><span>إظهار العنوان والتاريخ</span></button>
+          <div class="video-info" id="videoInfo">
             <div class="video-meta">
-              <span class="meta-badge">${ARC_LABEL[ep.arc]}</span>
-              <span class="meta-badge">#${epNo(ep)}</span>
               <span class="meta-badge meta-date">${ep.date}</span>
-              <button class="tv-toggle" onclick="toggleTvPlayer()" title="عرض المشغّل كشاشة بزوايا مستديرة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="m8 2 4 4 4-4"/></svg><span>شاشة</span></button>
+              <span class="meta-center">
+                <button class="strip-btn" type="button" onclick="toggleInfoStrip()" aria-controls="videoInfo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg><span>إخفاء</span></button>
+                <button class="tv-toggle" onclick="toggleTvPlayer()" title="عرض المشغّل كشاشة بزوايا مستديرة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="m8 2 4 4 4-4"/></svg><span>شاشة</span></button>
+              </span>
               <div class="font-size-controls fs-mobile" dir="ltr" title="حجم الخط"><button class="fs-btn fs-dec" onclick="changeFontScale(-1)" aria-label="تصغير الخط" title="تصغير الخط">A<span>−</span></button><button class="fs-pct" onclick="resetFontScale()" title="إعادة الخط إلى 100%">100%</button><button class="fs-btn fs-inc" onclick="changeFontScale(1)" aria-label="تكبير الخط" title="تكبير الخط">A<span>+</span></button></div>
             </div>
             <h1 class="video-title">${ep.title}</h1>
@@ -4470,6 +4486,16 @@ function applyTvPlayer() {
   document.body.classList.toggle('tv-player', on);
   document.querySelectorAll('.tv-toggle').forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
 }
+// Leiste mit Datum und Titel unter dem Video; die Wahl bleibt für alle Folgen gespeichert
+const STRIP_KEY = 'musaylima_strip_hidden';
+function applyInfoStrip(hidden) { document.body.classList.toggle('strip-hidden', hidden); }
+function toggleInfoStrip() {
+  const hidden = !document.body.classList.contains('strip-hidden');
+  applyInfoStrip(hidden);
+  try { localStorage.setItem(STRIP_KEY, hidden ? '1' : '0'); } catch (e) {}
+}
+try { applyInfoStrip(localStorage.getItem(STRIP_KEY) === '1'); } catch (e) {}
+
 function toggleTvPlayer() {
   let on = true;
   try { on = localStorage.getItem(TV_KEY) !== '0'; localStorage.setItem(TV_KEY, on ? '0' : '1'); } catch (e) {}
