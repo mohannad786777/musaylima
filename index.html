@@ -1905,6 +1905,29 @@ body.tv-player .main-player iframe { border-radius: 18px; }
   body.tv-player .main-player iframe { border-radius: 14px; }
 }
 
+/* ==================== FOLGE: DATUM, TITEL, SCHRIFTGRÖSSE ==================== */
+/* doppelte ID: übersteuert die kompakten Regeln für Telefone (#fullView[style*="block"] …) */
+#fullView#fullView .video-meta .meta-date {
+  font-size: 17px; line-height: 1; padding: 6px 12px; border-radius: 8px;
+  background: #fff !important; color: var(--date-blue) !important; font-weight: 800;
+}
+#fullView#fullView .video-title {
+  font-size: calc(clamp(18px, 13px + 1.35vw, 27px) * min(var(--fs), 1.4)); line-height: 1.5; font-weight: 700;
+  margin: 8px 0 2px; overflow-wrap: anywhere; -webkit-line-clamp: 3;
+}
+/* das Element selbst ist ltr, daher physische Ränder: ganz nach links */
+#fullView#fullView .video-meta .fs-mobile { margin-left: 0; margin-right: auto; }
+@media (max-width: 1024px) {
+  #fullView#fullView .video-meta { gap: 6px; }
+  #fullView#fullView .video-meta .meta-badge { font-size: 12px; padding: 3px 6px; }
+  #fullView#fullView .video-meta .meta-date { font-size: 15.5px; padding: 6px 8px; }
+}
+@media (max-width: 380px) {
+  #fullView#fullView .video-meta .meta-badge { font-size: 11px; padding: 3px 4px; }
+  #fullView#fullView .video-meta .meta-date { font-size: 14px; padding: 6px; }
+  #fullView#fullView .video-meta .fs-pct { display: none; }
+}
+
 /* ==================== VIDEO-FASSADE (Vorschaubild bis zum Antippen) ==================== */
 /* Fassade trägt ebenfalls .main-player und liegt in derselben Grid-Zelle -> immer exakt gleiche Maße */
 .player-stage { display: grid; }
@@ -2484,7 +2507,7 @@ function createYouTubePlayer(containerId, videoId, startSeconds = 0) {
 // Verdeckt YouTube-Einblendungen beim Laden, in den ersten Sekunden der Wiedergabe, bei Pause und am Ende.
 // Während der Wiedergabe liegt sie unsichtbar darüber: einmal antippen = Pause.
 // Meldet YouTube Werbung (Status -1/5) oder wählt man „خيارات يوتيوب“, ist der Player frei bedienbar.
-const COVER_HOLD_MS = 3500; // so lange zeigt YouTube nach dem Start seine Schaltflächen
+const COVER_HOLD_MS = 4500; // YouTube blendet seine Schaltflächen 4,0 s nach Start oder Sprung aus (gemessen)
 let coverTimer = null;
 let pauseTimer = null;
 let youtubeControls = false; // für diese Folge die Original-Schaltflächen benutzen
@@ -2553,13 +2576,29 @@ function onCoverClick() {
 
 function playFromCover() {
   ytPlayer.playVideo();
-  setPlayerCover(null, 1500); // spätestens dann freigeben, z. B. wenn zuerst Werbung läuft
+  releaseCoverUnlessLoading();
 }
 
-// Deckt die Schaltflächen ab, die YouTube nach jedem Start einige Sekunden zeigt
+// Autoplay blockiert oder Werbung: Player nach kurzer Zeit freigeben. Solange YouTube nur noch lädt,
+// bleibt die Abdeckung liegen, sonst erscheinen Ladekreis und Pause-Taste mitten im Bild.
+function releaseCoverUnlessLoading(tries = 0) {
+  clearTimeout(coverTimer);
+  coverTimer = setTimeout(() => {
+    if (tries < 10 && ytPlayer && ytPlayerReady && ytPlayer.getPlayerState() === YT.PlayerState.BUFFERING) releaseCoverUnlessLoading(tries + 1);
+    else setPlayerCover(null);
+  }, tries ? 1000 : 1500);
+}
+
+// Deckt die Schaltflächen ab, die YouTube nach jedem Start und Sprung einige Sekunden zeigt
 function holdCoverAfterStart() {
   setPlayerCover('starting');
-  setPlayerCover('clear', COVER_HOLD_MS);
+  const reveal = (tries) => {
+    coverTimer = setTimeout(() => {
+      if (tries < 15 && ytPlayer && ytPlayerReady && ytPlayer.getPlayerState() === YT.PlayerState.BUFFERING) reveal(tries + 1);
+      else setPlayerCover('clear');
+    }, tries ? 1000 : COVER_HOLD_MS);
+  };
+  reveal(0);
 }
 
 function showYouTubeControls() {
@@ -2593,8 +2632,7 @@ function onPlayerReady(event) {
   ytPlayerReady = true;
   playerHasPlayed = false;
   turnCaptionsOff();
-  // Falls der Browser Autoplay blockiert oder Werbung läuft: Player nach kurzer Zeit freigeben
-  setPlayerCover(null, 1500);
+  releaseCoverUnlessLoading();
   
   // Seek to the pending time if it was set (more reliable than start parameter)
   // Use multiple attempts as adblockers can interfere with the initial seek
@@ -2651,7 +2689,7 @@ function onPlayerStateChange(event) {
     }
     playerHasPlayed = true;
     clearTimeout(pauseTimer);
-    if (coverState() !== 'clear' && coverState() !== 'starting') holdCoverAfterStart();
+    if (coverState() !== 'clear') holdCoverAfterStart();
     
     // When video starts playing, verify we're at the correct position
     // This handles cases where adblocker interfered with initial seek
@@ -2762,7 +2800,8 @@ function seekToTime(seconds) {
     ytPlayer.seekTo(seconds, true);
     ytPlayer.playVideo(); // auch aus Pause, nach dem Ende oder wenn nie gestartet
     updateCoverTime(seconds);
-    if (coverState() === 'paused' || coverState() === 'ended') setPlayerCover(null, 1500);
+    if (coverState() === 'paused' || coverState() === 'ended') releaseCoverUnlessLoading();
+    else if (coverState() === 'clear') holdCoverAfterStart();
     
     // Find and set active segment
     const segments = currentEpisode?.segments || [];
