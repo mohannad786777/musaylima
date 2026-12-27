@@ -1939,17 +1939,18 @@ body.tv-player .main-player iframe { border-radius: 18px; }
 .main-player.player-cover[data-state] { opacity: 1; visibility: visible; transition: none; }
 .player-cover .pc-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .player-cover .pc-shade { position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,0.12) 45%, rgba(0,0,0,0.72)); }
+/* kleine Taste unten in der Ecke, damit das Bild frei bleibt */
 .player-cover .pc-play {
-  position: absolute; inset: 0; margin: auto; width: 72px; height: 72px; padding: 0;
+  position: absolute; left: 12px; bottom: 9px; width: 32px; height: 32px; padding: 0; z-index: 1;
   display: flex; align-items: center; justify-content: center;
   border: none; border-radius: 50%; background: var(--yt-red); color: #fff; cursor: pointer;
-  box-shadow: 0 4px 18px rgba(0,0,0,0.4);
 }
 .player-cover .pc-play:hover { background: var(--yt-red-dark); }
-.player-cover .pc-play:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.player-cover .pc-play svg { width: 34px; height: 34px; }
-.player-cover .pc-replay, .player-cover[data-state="ended"] .pc-resume { display: none; }
-.player-cover[data-state="ended"] .pc-replay { display: block; }
+.player-cover .pc-play:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.player-cover .pc-play svg { width: 16px; height: 16px; display: none; }
+.player-cover[data-state="paused"] .pc-resume, .player-cover[data-state="ended"] .pc-replay,
+.player-cover[data-state="clear"] .pc-pause, .player-cover[data-state="starting"] .pc-pause { display: block; }
+.player-cover[data-state="clear"] .pc-play, .player-cover[data-state="starting"] .pc-play { background: rgba(0,0,0,0.4); opacity: 0.6; }
 .player-cover .pc-spin {
   position: absolute; inset: 0; margin: auto; width: 46px; height: 46px; display: none;
   border: 4px solid rgba(255,255,255,0.35); border-top-color: #fff; border-radius: 50%;
@@ -1959,11 +1960,28 @@ body.tv-player .main-player iframe { border-radius: 18px; }
 .player-cover[data-state="loading"] .pc-spin { display: block; }
 .player-cover[data-state="loading"] .pc-play, .player-cover[data-state="loading"] .pc-bar { display: none; }
 .player-cover .pc-bar {
-  position: absolute; inset: auto 0 0 0; padding: 10px 16px 12px; direction: ltr; cursor: default;
+  position: absolute; inset: auto 0 0 0; padding: 10px 14px 9px 54px; direction: ltr; cursor: default;
   display: flex; align-items: center; gap: 10px;
   font: 600 13px var(--font-heading); font-variant-numeric: tabular-nums;
 }
 .player-cover .pc-seek { flex: 1; min-width: 0; height: 24px; margin: 0; accent-color: var(--yt-red); cursor: pointer; }
+/* starting: Vorschaubild, bis YouTube seine Schaltflächen ausgeblendet hat · clear: unsichtbar, Antippen = Pause */
+#playerCover[data-state="starting"] > :not(.pc-img, .pc-play), #playerCover[data-state="clear"] > :not(.pc-play) { display: none; }
+#fullView#fullView #playerCover[data-state="clear"] { background: transparent; }
+.player-cover .pc-btn {
+  flex-shrink: 0; height: 32px; min-width: 32px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(255,255,255,0.45); border-radius: 8px; background: rgba(0,0,0,0.45); color: #fff;
+  font: 600 12px var(--font-heading); cursor: pointer;
+}
+.player-cover .pc-btn:hover { background: rgba(0,0,0,0.75); }
+.player-cover .pc-btn svg { width: 18px; height: 18px; }
+.player-cover .pc-options { position: absolute; top: 10px; left: 12px; }
+.player-cover[data-state="loading"] .pc-options { display: none; }
+.player-stage:fullscreen { background: #000; }
+.player-stage:-webkit-full-screen { background: #000; }
+#fullView#fullView .player-stage:fullscreen > .main-player { width: 100vw !important; height: 100vh !important; max-height: none !important; aspect-ratio: auto; border-radius: 0; }
+#fullView#fullView .player-stage:-webkit-full-screen > .main-player { width: 100vw !important; height: 100vh !important; max-height: none !important; aspect-ratio: auto; border-radius: 0; }
+.player-stage:fullscreen .pc-img { object-fit: contain; }
 @keyframes pcSpin { to { transform: rotate(360deg); } }
 
 /* ==================== 2026-12b: KONTRAST + KOMPAKT ==================== */
@@ -2463,25 +2481,32 @@ function createYouTubePlayer(containerId, videoId, startSeconds = 0) {
 }
 
 // ==================== PLAYER-ABDECKUNG ====================
-// Verdeckt YouTube-Einblendungen beim Laden, bei Pause und am Ende. Während der Wiedergabe
-// und in allen anderen Zuständen (z. B. Werbung) bleibt der Player frei bedienbar.
+// Verdeckt YouTube-Einblendungen beim Laden, in den ersten Sekunden der Wiedergabe, bei Pause und am Ende.
+// Während der Wiedergabe liegt sie unsichtbar darüber: einmal antippen = Pause.
+// Meldet YouTube Werbung (Status -1/5) oder wählt man „خيارات يوتيوب“, ist der Player frei bedienbar.
+const COVER_HOLD_MS = 3500; // so lange zeigt YouTube nach dem Start seine Schaltflächen
 let coverTimer = null;
+let pauseTimer = null;
+let youtubeControls = false; // für diese Folge die Original-Schaltflächen benutzen
 let playerHasPlayed = false;
 
 function playerCoverHtml(videoId) {
   const img = `https://i.ytimg.com/vi/${videoId}/`;
-  return `<div class="main-player player-cover" id="playerCover" onclick="resumeFromCover()">
+  return `<div class="main-player player-cover" id="playerCover" onclick="onCoverClick()">
               <img class="pc-img" src="${img}maxresdefault.jpg" alt="" onload="if (this.naturalWidth <= 120) this.onerror()" onerror="this.onerror = this.onload = null; this.src = '${img}hqdefault.jpg'">
               <span class="pc-shade"></span>
               <span class="pc-spin" role="status" aria-label="جارٍ تحميل الفيديو"></span>
-              <button class="pc-play" type="button" aria-label="تشغيل الفيديو">
+              <button class="pc-play" type="button" aria-label="تشغيل أو إيقاف">
+                <svg class="pc-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
                 <svg class="pc-resume" viewBox="0 0 24 24" fill="currentColor"><polygon points="8 4 21 12 8 20"/></svg>
                 <svg class="pc-replay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
               </button>
+              <button class="pc-btn pc-options" type="button" onclick="event.stopPropagation(); showYouTubeControls()" title="السرعة والجودة والترجمة">خيارات يوتيوب</button>
               <span class="pc-bar" onclick="event.stopPropagation()">
                 <span class="pc-now">0:00</span>
                 <input class="pc-seek" type="range" min="0" max="1" step="1" value="0" aria-label="موضع الفيديو" oninput="updateCoverTime(+this.value)" onchange="seekToTime(+this.value)">
                 <span class="pc-total">0:00</span>
+                ${document.fullscreenEnabled || document.webkitFullscreenEnabled ? `<button class="pc-btn" type="button" onclick="toggleStageFullscreen()" title="ملء الشاشة" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>` : ''}
               </span>
             </div>`;
 }
@@ -2492,15 +2517,16 @@ function formatClock(sec) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
-// state: 'loading' | 'paused' | 'ended' | null (frei)
+// state: 'loading' | 'starting' | 'clear' | 'paused' | 'ended' | null (frei)
 function setPlayerCover(state, delay = 0) {
   clearTimeout(coverTimer);
+  if (youtubeControls) state = null;
   if (delay) { coverTimer = setTimeout(() => setPlayerCover(state), delay); return; }
   const cover = document.getElementById('playerCover');
   if (!cover) return;
   if (!state) { cover.removeAttribute('data-state'); return; }
   cover.dataset.state = state;
-  if (state !== 'loading' && ytPlayer && ytPlayerReady) updateCoverTime(ytPlayer.getCurrentTime());
+  if ((state === 'paused' || state === 'ended') && ytPlayer && ytPlayerReady) updateCoverTime(ytPlayer.getCurrentTime());
 }
 
 function updateCoverTime(sec) {
@@ -2514,11 +2540,42 @@ function updateCoverTime(sec) {
   cover.querySelector('.pc-total').textContent = formatClock(total);
 }
 
-function resumeFromCover() {
-  const state = document.getElementById('playerCover')?.dataset.state;
-  if (!ytPlayer || !ytPlayerReady || (state !== 'paused' && state !== 'ended')) return;
+function coverState() {
+  return document.getElementById('playerCover')?.dataset.state || null;
+}
+
+function onCoverClick() {
+  const state = coverState();
+  if (!ytPlayer || !ytPlayerReady) return;
+  if (state === 'clear' || state === 'starting') ytPlayer.pauseVideo();
+  else if (state === 'paused' || state === 'ended') playFromCover();
+}
+
+function playFromCover() {
   ytPlayer.playVideo();
   setPlayerCover(null, 1500); // spätestens dann freigeben, z. B. wenn zuerst Werbung läuft
+}
+
+// Deckt die Schaltflächen ab, die YouTube nach jedem Start einige Sekunden zeigt
+function holdCoverAfterStart() {
+  setPlayerCover('starting');
+  setPlayerCover('clear', COVER_HOLD_MS);
+}
+
+function showYouTubeControls() {
+  youtubeControls = true;
+  setPlayerCover(null);
+}
+
+function toggleStageFullscreen() {
+  const stage = document.querySelector('.player-stage');
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  } else {
+    const entered = (stage.requestFullscreen || stage.webkitRequestFullscreen).call(stage);
+    Promise.resolve(entered).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+  }
+  if (coverState() === 'paused') playFromCover();
 }
 
 // ==================== UNTERTITEL STANDARDMÄSSIG AUS ====================
@@ -2593,7 +2650,8 @@ function onPlayerStateChange(event) {
       captionsTimer = setTimeout(() => { captionsLocked = false; }, 3000);
     }
     playerHasPlayed = true;
-    setPlayerCover(null);
+    clearTimeout(pauseTimer);
+    if (coverState() !== 'clear' && coverState() !== 'starting') holdCoverAfterStart();
     
     // When video starts playing, verify we're at the correct position
     // This handles cases where adblocker interfered with initial seek
@@ -2617,10 +2675,13 @@ function onPlayerStateChange(event) {
   } else if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) {
     // Keep syncing even when paused to show correct position
     // Kurze Verzögerung bei Pause: beim Spulen meldet YouTube kurzzeitig PAUSED
+    clearTimeout(pauseTimer);
     if (event.data === YT.PlayerState.ENDED) setPlayerCover('ended');
-    else if (playerHasPlayed) setPlayerCover('paused', 200);
-  } else if (playerHasPlayed && (event.data === -1 || document.getElementById('playerCover')?.dataset.state !== 'paused')) {
-    setPlayerCover(null);
+    else if (playerHasPlayed) pauseTimer = setTimeout(() => setPlayerCover('paused'), 200);
+  } else {
+    clearTimeout(pauseTimer);
+    // Werbung oder nicht gestartet: Player frei bedienbar lassen
+    if (playerHasPlayed && event.data !== YT.PlayerState.BUFFERING) setPlayerCover(null);
   }
 }
 
@@ -2701,7 +2762,7 @@ function seekToTime(seconds) {
     ytPlayer.seekTo(seconds, true);
     ytPlayer.playVideo(); // auch aus Pause, nach dem Ende oder wenn nie gestartet
     updateCoverTime(seconds);
-    setPlayerCover(null, 1500); // spätestens dann freigeben, z. B. wenn zuerst Werbung läuft
+    if (coverState() === 'paused' || coverState() === 'ended') setPlayerCover(null, 1500);
     
     // Find and set active segment
     const segments = currentEpisode?.segments || [];
@@ -3394,6 +3455,8 @@ function cleanup() {
   facadeVideo = null;
   stopSyncInterval();
   clearTimeout(coverTimer);
+  clearTimeout(pauseTimer);
+  youtubeControls = false;
   if (ytPlayer) {
     try { ytPlayer.destroy(); } catch (e) {}
     ytPlayer = null;
