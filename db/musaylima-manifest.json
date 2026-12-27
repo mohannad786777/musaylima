@@ -1,0 +1,25 @@
+{
+  "archive_code": "m",
+  "archive_label": "مسيلمة",
+  "archive_name": "مسيلمة العشاب",
+  "speaker": "مسيلمة العشاب (الدكتور محمد فائد)",
+  "data_version": "5fdb1c1109",
+  "built_at": "2026-12-27 23:15 UTC",
+  "episodes": 2583,
+  "segments": 211030,
+  "pages": 31308,
+  "first_date": "04-12-2020",
+  "last_date": "27-12-2026",
+  "indexed": "0",
+  "meaning": "725004",
+  "normalization": "حذف التشكيل والتطويل؛ أ إ آ ٱ ← ا؛ ؤ ئ ← ء؛ ة ← ه؛ ى ← ي؛ تصغير اللاتيني",
+  "edition": "مضغوطة: الفهارس تُبنى وحدها عند أول بحث",
+  "file": "musaylima.sqlite",
+  "bytes": 139862016,
+  "sha256": "ddccef8fa88604ec50798b8cbf7a92ac4218e37bd0a1b4a84a0bb6038dccc5fa",
+  "newest_episode": {
+    "n": 2583,
+    "title": "المتنورون والمتنورات رسالتكم نشر الوعي وتحرير العقل فلا تلتفتوا للكهنوت",
+    "date": "27-12-2026"
+  }
+}
