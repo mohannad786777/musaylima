@@ -2474,9 +2474,6 @@ function createYouTubePlayer(containerId, videoId, startSeconds = 0) {
     ytPlayerReady = false;
   }
   
-  clearTimeout(captionsTimer);
-  captionsLocked = true;
-  
   // Store the start time for seeking after player is ready
   pendingSeekTime = startSeconds;
   
@@ -2618,14 +2615,12 @@ function toggleStageFullscreen() {
   if (coverState() === 'paused') playFromCover();
 }
 
-// ==================== UNTERTITEL STANDARDMÄSSIG AUS ====================
-// YouTube schaltet automatische Untertitel je nach Gerät/Konto selbst ein; cc_load_policy kann sie nur
-// erzwingen, nicht abschalten. Daher beim Start jeder Folge ausschalten – danach gilt die CC-Taste.
-let captionsLocked = true;
-let captionsTimer = null;
-
+// ==================== UNTERTITEL AUS ====================
+// YouTube schaltet automatische Untertitel je nach Gerät/Konto selbst ein – auch erst mitten in der Wiedergabe;
+// cc_load_policy kann sie nur erzwingen, nicht abschalten. Daher fortlaufend ausschalten,
+// solange nicht „خيارات يوتيوب“ gewählt ist (dort gilt die CC-Taste).
 function turnCaptionsOff() {
-  if (!captionsLocked || !ytPlayer) return;
+  if (youtubeControls || !ytPlayer || !ytPlayerReady) return;
   try { ytPlayer.setOption('captions', 'track', {}); } catch (e) {}
 }
 
@@ -2684,10 +2679,7 @@ function onPlayerReady(event) {
 function onPlayerStateChange(event) {
   if (event.data === YT.PlayerState.PLAYING) {
     startSyncInterval();
-    if (!playerHasPlayed) {
-      turnCaptionsOff();
-      captionsTimer = setTimeout(() => { captionsLocked = false; }, 3000);
-    }
+    turnCaptionsOff();
     playerHasPlayed = true;
     clearTimeout(pauseTimer);
     if (coverState() !== 'clear') holdCoverAfterStart();
@@ -2743,6 +2735,7 @@ function stopSyncInterval() {
 
 function syncTranscriptWithVideo() {
   if (!ytPlayer || !ytPlayerReady || !currentEpisode) return;
+  turnCaptionsOff();
   
   try {
     // Prüfe den Player-Status - während Werbung (state -1 oder 5) nicht aktualisieren
