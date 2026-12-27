@@ -1941,14 +1941,18 @@ body.tv-player .main-player iframe { border-radius: 18px; }
 }
 .strip-btn:hover { background: rgba(255,255,255,0.2); }
 .strip-btn svg { width: 16px; height: 16px; }
-.strip-show-label { display: none; }
-/* ausgeblendet: nur der Knopf zum Wiedereinblenden bleibt */
-body.strip-hidden .strip-show-label { display: inline; }
-body.strip-hidden .strip-hide-label { display: none; }
-body.strip-hidden .strip-btn svg { transform: rotate(180deg); }
-body.strip-hidden #fullView#fullView :is(.meta-date, .video-title, .fs-mobile, .meta-center .tv-toggle) { display: none; }
-body.strip-hidden #fullView#fullView .video-info { padding-top: 4px; padding-bottom: 4px; }
-body.strip-hidden #fullView#fullView .video-meta { margin-bottom: 0; }
+/* ausgeblendet: nur eine dünne Linie mit Pfeil; die Tippfläche reicht unsichtbar etwas tiefer */
+.strip-show {
+  display: none; position: relative; z-index: 3; width: 100%; height: 14px; padding: 0; border: none;
+  align-items: center; justify-content: center; cursor: pointer;
+  background: var(--forest); color: #fff; -webkit-tap-highlight-color: transparent;
+}
+.strip-show::after { content: ''; position: absolute; inset: 0 calc(50% - 60px) -12px; }
+.strip-show svg { width: 26px; height: 12px; }
+body.strip-hidden .strip-show { display: flex; }
+body.strip-hidden #fullView#fullView .video-info { display: none; }
+body.strip-hidden #fullView#fullView :is(.video-column, .video-wrapper) { overflow: visible !important; }
+body.strip-hidden #fullView#fullView .video-column { z-index: 3; }
 
 /* ==================== VIDEO-FASSADE (Vorschaubild bis zum Antippen) ==================== */
 /* Fassade trägt ebenfalls .main-player und liegt in derselben Grid-Zelle -> immer exakt gleiche Maße */
@@ -3279,6 +3283,8 @@ function showListView() {
 }
 
 function showFullView(epId, startSeconds = 0, searchQuery = null) {
+  // neue Folge oder Rückkehr von einer anderen Seite: Leiste wieder zeigen
+  if (currentView !== 'episode' || currentEpisodeId !== epId) document.body.classList.remove('strip-hidden');
   cleanup();
   
   const ep = getEp(epId);
@@ -3323,11 +3329,12 @@ function showFullView(epId, startSeconds = 0, searchQuery = null) {
             <div class="main-player" id="mainPlayer"></div>
             ${videoId ? playerCoverHtml(videoId) + playerFacadeHtml(videoId) : ''}
           </div>
+          <button class="strip-show" type="button" onclick="toggleInfoStrip()" aria-controls="videoInfo" aria-label="إظهار الشريط" title="إظهار الشريط"><svg viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 7 6 7-6"/></svg></button>
           <div class="video-info" id="videoInfo">
             <div class="video-meta">
               <span class="meta-badge meta-date">${ep.date}</span>
               <span class="meta-center">
-                <button class="strip-btn" type="button" onclick="toggleInfoStrip()" aria-controls="videoInfo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg><span class="strip-hide-label">إخفاء</span><span class="strip-show-label">إظهار الشريط</span></button>
+                <button class="strip-btn" type="button" onclick="toggleInfoStrip()" aria-controls="videoInfo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg><span>إخفاء</span></button>
                 <button class="tv-toggle" onclick="toggleTvPlayer()" title="عرض المشغّل كشاشة بزوايا مستديرة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="m8 2 4 4 4-4"/></svg><span>شاشة</span></button>
               </span>
               <div class="font-size-controls fs-mobile" dir="ltr" title="حجم الخط"><button class="fs-btn fs-dec" onclick="changeFontScale(-1)" aria-label="تصغير الخط" title="تصغير الخط">A<span>−</span></button><button class="fs-pct" onclick="resetFontScale()" title="إعادة الخط إلى 100%">100%</button><button class="fs-btn fs-inc" onclick="changeFontScale(1)" aria-label="تكبير الخط" title="تكبير الخط">A<span>+</span></button></div>
@@ -4493,15 +4500,8 @@ function applyTvPlayer() {
   document.body.classList.toggle('tv-player', on);
   document.querySelectorAll('.tv-toggle').forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
 }
-// Leiste mit Datum und Titel unter dem Video; die Wahl bleibt für alle Folgen gespeichert
-const STRIP_KEY = 'musaylima_strip_hidden';
-function applyInfoStrip(hidden) { document.body.classList.toggle('strip-hidden', hidden); }
-function toggleInfoStrip() {
-  const hidden = !document.body.classList.contains('strip-hidden');
-  applyInfoStrip(hidden);
-  try { localStorage.setItem(STRIP_KEY, hidden ? '1' : '0'); } catch (e) {}
-}
-try { applyInfoStrip(localStorage.getItem(STRIP_KEY) === '1'); } catch (e) {}
+// Leiste unter dem Video: beim Betreten jeder Folge sichtbar (showFullView), innerhalb der Folge bleibt die Wahl
+function toggleInfoStrip() { document.body.classList.toggle('strip-hidden'); }
 
 function toggleTvPlayer() {
   let on = true;
