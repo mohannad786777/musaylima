@@ -33,3 +33,6 @@ dist/
 
 # Python cache
 __pycache__/
+
+# نسخة SQLite (تُسلَّم للحفظ ولا تُرفع)
+*.sqlite
