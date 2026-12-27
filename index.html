@@ -1988,7 +1988,7 @@ body.tv-player .main-player iframe { border-radius: 18px; }
   font: 600 13px var(--font-heading); font-variant-numeric: tabular-nums;
 }
 .player-cover .pc-seek { flex: 1; min-width: 0; height: 24px; margin: 0; accent-color: var(--yt-red); cursor: pointer; }
-/* starting: Vorschaubild, bis YouTube seine Schaltflächen ausgeblendet hat · clear: unsichtbar, Antippen = Pause */
+/* starting: Vorschaubild, während ein Sprung aus der Pause lädt · clear: unsichtbar, Antippen = Pause */
 #playerCover[data-state="starting"] > :not(.pc-img, .pc-play), #playerCover[data-state="clear"] > :not(.pc-play) { display: none; }
 #fullView#fullView #playerCover[data-state="clear"] { background: transparent; }
 .player-cover .pc-btn {
@@ -2501,10 +2501,10 @@ function createYouTubePlayer(containerId, videoId, startSeconds = 0) {
 }
 
 // ==================== PLAYER-ABDECKUNG ====================
-// Verdeckt YouTube-Einblendungen beim Laden, in den ersten Sekunden der Wiedergabe, bei Pause und am Ende.
+// Verdeckt YouTube-Einblendungen beim Laden, bei Pause und am Ende – nie bei laufender Wiedergabe: YouTube zeigt
+// seine Tasten nach dem Start ~4 s, sie zu verdecken ließ das Bild eingefroren wirken (Wunsch des Besitzers: zeigen).
 // Während der Wiedergabe liegt sie unsichtbar darüber: einmal antippen = Pause.
 // Meldet YouTube Werbung (Status -1/5) oder wählt man „خيارات يوتيوب“, ist der Player frei bedienbar.
-const COVER_HOLD_MS = 4500; // YouTube blendet seine Schaltflächen 4,0 s nach Start oder Sprung aus (gemessen)
 let coverTimer = null;
 let pauseTimer = null;
 let youtubeControls = false; // für diese Folge die Original-Schaltflächen benutzen
@@ -2585,18 +2585,6 @@ function releaseCoverUnlessLoading(tries = 0) {
     if (tries < 10 && ytPlayer && ytPlayerReady && ytPlayer.getPlayerState() === YT.PlayerState.BUFFERING) releaseCoverUnlessLoading(tries + 1);
     else setPlayerCover(null);
   }, tries ? 1000 : 1500);
-}
-
-// Deckt die Schaltflächen ab, die YouTube nach jedem Start und Sprung einige Sekunden zeigt
-function holdCoverAfterStart() {
-  setPlayerCover('starting');
-  const reveal = (tries) => {
-    coverTimer = setTimeout(() => {
-      if (tries < 15 && ytPlayer && ytPlayerReady && ytPlayer.getPlayerState() === YT.PlayerState.BUFFERING) reveal(tries + 1);
-      else setPlayerCover('clear');
-    }, tries ? 1000 : COVER_HOLD_MS);
-  };
-  reveal(0);
 }
 
 function showYouTubeControls() {
@@ -2682,7 +2670,7 @@ function onPlayerStateChange(event) {
     turnCaptionsOff();
     playerHasPlayed = true;
     clearTimeout(pauseTimer);
-    if (coverState() !== 'clear') holdCoverAfterStart();
+    setPlayerCover('clear'); // Bild sofort zeigen, nie über laufendem Ton verdecken
     
     // When video starts playing, verify we're at the correct position
     // This handles cases where adblocker interfered with initial seek
@@ -2797,7 +2785,7 @@ function seekToTime(seconds) {
     if (coverState() === 'paused' || coverState() === 'ended') {
       setPlayerCover('starting');
       releaseCoverUnlessLoading();
-    } else if (coverState() === 'clear') holdCoverAfterStart();
+    }
     
     // Find and set active segment
     const segments = currentEpisode?.segments || [];
