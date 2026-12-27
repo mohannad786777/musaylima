@@ -2433,6 +2433,9 @@ function createYouTubePlayer(containerId, videoId, startSeconds = 0) {
     ytPlayerReady = false;
   }
   
+  clearTimeout(captionsTimer);
+  captionsLocked = true;
+  
   // Store the start time for seeking after player is ready
   pendingSeekTime = startSeconds;
   
@@ -2444,6 +2447,7 @@ function createYouTubePlayer(containerId, videoId, startSeconds = 0) {
       origin: window.location.origin,
       autoplay: 1,
       playsinline: 1,
+      iv_load_policy: 3,
       hl: 'ar',
       rel: 0,
       modestbranding: 1,
@@ -2452,6 +2456,7 @@ function createYouTubePlayer(containerId, videoId, startSeconds = 0) {
     events: {
       onReady: onPlayerReady,
       onStateChange: onPlayerStateChange,
+      onApiChange: turnCaptionsOff,
       onError: onPlayerError
     }
   });
@@ -2516,9 +2521,21 @@ function resumeFromCover() {
   setPlayerCover(null, 1500); // spätestens dann freigeben, z. B. wenn zuerst Werbung läuft
 }
 
+// ==================== UNTERTITEL STANDARDMÄSSIG AUS ====================
+// YouTube schaltet automatische Untertitel je nach Gerät/Konto selbst ein; cc_load_policy kann sie nur
+// erzwingen, nicht abschalten. Daher beim Start jeder Folge ausschalten – danach gilt die CC-Taste.
+let captionsLocked = true;
+let captionsTimer = null;
+
+function turnCaptionsOff() {
+  if (!captionsLocked || !ytPlayer) return;
+  try { ytPlayer.setOption('captions', 'track', {}); } catch (e) {}
+}
+
 function onPlayerReady(event) {
   ytPlayerReady = true;
   playerHasPlayed = false;
+  turnCaptionsOff();
   // Falls der Browser Autoplay blockiert oder Werbung läuft: Player nach kurzer Zeit freigeben
   setPlayerCover(null, 1500);
   
@@ -2571,6 +2588,10 @@ function onPlayerReady(event) {
 function onPlayerStateChange(event) {
   if (event.data === YT.PlayerState.PLAYING) {
     startSyncInterval();
+    if (!playerHasPlayed) {
+      turnCaptionsOff();
+      captionsTimer = setTimeout(() => { captionsLocked = false; }, 3000);
+    }
     playerHasPlayed = true;
     setPlayerCover(null);
     
