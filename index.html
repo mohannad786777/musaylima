@@ -2465,7 +2465,6 @@ function createYouTubePlayer(containerId, videoId, startSeconds = 0) {
       origin: window.location.origin,
       autoplay: 1,
       playsinline: 1,
-      iv_load_policy: 3,
       hl: 'ar',
       rel: 0,
       modestbranding: 1,
@@ -2487,7 +2486,7 @@ function createYouTubePlayer(containerId, videoId, startSeconds = 0) {
 const COVER_HOLD_MS = 3500; // so lange zeigt YouTube nach dem Start seine Schaltflächen
 let coverTimer = null;
 let pauseTimer = null;
-let youtubeControls = false; // für diese Folge die Original-Schaltflächen benutzen
+let youtubeControls = true; // für diese Folge die Original-Schaltflächen benutzen
 let playerHasPlayed = false;
 
 function playerCoverHtml(videoId) {
@@ -3456,7 +3455,7 @@ function cleanup() {
   stopSyncInterval();
   clearTimeout(coverTimer);
   clearTimeout(pauseTimer);
-  youtubeControls = false;
+  youtubeControls = true;
   if (ytPlayer) {
     try { ytPlayer.destroy(); } catch (e) {}
     ytPlayer = null;
