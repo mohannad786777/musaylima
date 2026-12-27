@@ -3,7 +3,9 @@
 بناء ثلاث قواعد بيانات SQLite مستقلة ومفهرسة (مسيلمة، عصيد، كُلاب) من بيانات الموقع، مع ملفات مساعدة.
 
 الاستعمال:
-  python3 tools/build_archive_dbs.py [مجلد_البيانات] [مجلد_الإخراج]
+  python3 tools/build_archive_dbs.py [مجلد_البيانات] [مجلد_الإخراج] [m,a,k] [full,compact]
+  full    = الفهارس جاهزة (أكبر حجمًا، أسرع من أول لحظة)
+  compact = بلا فهارس (أصغر بكثير، تصلح للرفع)، وتُبنى الفهارس وحدها عند أول بحث
   (الافتراضي: data/ في المستودع، والإخراج في dist/archive-dbs/)
 
 لكل أرشيف مجلد فيه:
@@ -75,10 +77,10 @@ CREATE VIEW v_segments AS
   FROM segments s JOIN episodes e ON e.n = s.n;
 '''
 
-def build(arc, cat, data_dir, out_dir, version):
+def build(arc, cat, data_dir, out_dir, version, compact=False):
     a = cat['archives'][arc]
     slug = SLUG[arc]
-    folder = os.path.join(out_dir, slug)
+    folder = os.path.join(out_dir, slug + ('-compact' if compact else ''))
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, slug + '.sqlite')
     if os.path.exists(path):
@@ -93,7 +95,8 @@ def build(arc, cat, data_dir, out_dir, version):
         url = 'https://www.youtube.com/watch?v=' + vid if vid else None
         db.execute('INSERT INTO episodes VALUES (?,?,?,?,?,?,?,?,?)',
                    (n, title, norm(title), date, iso(date), vid, url, nseg, pages))
-        db.execute('INSERT INTO titles_chars (rowid, norm) VALUES (?,?)', (n, norm(title)))
+        if not compact:
+            db.execute('INSERT INTO titles_chars (rowid, norm) VALUES (?,?)', (n, norm(title)))
 
     seg_count = 0
     for sh in a['shards']:
@@ -107,8 +110,9 @@ def build(arc, cat, data_dir, out_dir, version):
                              'https://www.youtube.com/watch?v=%s&t=%ds' % (vid, sec) if vid else None))
                 fts.append((seg_count, norm(text)))
         db.executemany('INSERT INTO segments VALUES (?,?,?,?,?,?)', rows)
-        db.executemany('INSERT INTO segments_words (rowid, norm) VALUES (?,?)', fts)
-        db.executemany('INSERT INTO segments_chars (rowid, norm) VALUES (?,?)', fts)
+        if not compact:
+            db.executemany('INSERT INTO segments_words (rowid, norm) VALUES (?,?)', fts)
+            db.executemany('INSERT INTO segments_chars (rowid, norm) VALUES (?,?)', fts)
 
     eps_sorted = sorted(a['eps'], key=lambda e: (iso(e[2]), e[0]))
     info = {
@@ -116,6 +120,7 @@ def build(arc, cat, data_dir, out_dir, version):
         'data_version': version, 'built_at': time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime()),
         'episodes': str(a['count']), 'segments': str(seg_count), 'pages': str(a['pages']),
         'first_date': eps_sorted[0][2], 'last_date': eps_sorted[-1][2],
+        'indexed': '0' if compact else '1',
         'normalization': 'حذف التشكيل والتطويل؛ أ إ آ ٱ ← ا؛ ؤ ئ ← ء؛ ة ← ه؛ ى ← ي؛ تصغير اللاتيني',
     }
     db.executemany('INSERT INTO info VALUES (?,?)', info.items())
@@ -133,14 +138,14 @@ def build(arc, cat, data_dir, out_dir, version):
         for n, title, date, vid, nseg, pages in sorted(a['eps'], key=lambda e: e[0]):
             w.writerow([n, title, date, nseg, pages, 'https://www.youtube.com/watch?v=' + vid if vid else ''])
     sha = hashlib.sha256(open(path, 'rb').read()).hexdigest()
-    manifest = {**info, 'episodes': a['count'], 'segments': seg_count, 'pages': a['pages'],
+    manifest = {**info, 'edition': 'مضغوطة: الفهارس تُبنى وحدها عند أول بحث' if compact else 'كاملة: الفهارس جاهزة', 'episodes': a['count'], 'segments': seg_count, 'pages': a['pages'],
                 'file': slug + '.sqlite', 'bytes': os.path.getsize(path), 'sha256': sha,
                 'newest_episode': {'n': eps_sorted[-1][0], 'title': eps_sorted[-1][1], 'date': eps_sorted[-1][2]}}
     json.dump(manifest, open(os.path.join(folder, 'manifest.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
     open(os.path.join(folder, 'search.py'), 'w', encoding='utf-8').write(SEARCH_PY.replace('__DB__', slug + '.sqlite'))
-    open(os.path.join(folder, 'اقرأني.md'), 'w', encoding='utf-8').write(readme(arc, a, manifest))
-    print('%s: %d حلقة، %d مقطعًا، %.0f ميغابايت، %.0f ثانية' %
-          (slug, a['count'], seg_count, os.path.getsize(path) / 1e6, time.time() - t0))
+    open(os.path.join(folder, 'اقرأني.md'), 'w', encoding='utf-8').write(readme(arc, a, manifest, compact))
+    print('%s%s: %d حلقة، %d مقطعًا، %.0f ميغابايت، %.0f ثانية' %
+          (slug, ' (مضغوطة)' if compact else '', a['count'], seg_count, os.path.getsize(path) / 1e6, time.time() - t0))
     return manifest
 
 
@@ -169,6 +174,22 @@ def norm(t):
 def q(s):
     return '"' + s.replace('"', '""') + '"'
 
+def ensure_index(db):
+    """النسخة المضغوطة بلا فهارس: تُبنى هنا مرة واحدة (ثوانٍ) ثم تبقى في الملف."""
+    if db.execute("SELECT value FROM info WHERE key='indexed'").fetchone() not in (('0',),):
+        return
+    sys.stderr.write('بناء فهارس البحث لأول مرة (مرة واحدة فقط)...\n')
+    rows = [(i, norm(t)) for i, t in db.execute('SELECT id, text FROM segments')]
+    db.executemany('INSERT INTO segments_words (rowid, norm) VALUES (?,?)', rows)
+    db.executemany('INSERT INTO segments_chars (rowid, norm) VALUES (?,?)', rows)
+    db.executemany('INSERT INTO titles_chars (rowid, norm) VALUES (?,?)',
+                   [(n, norm(t)) for n, t in db.execute('SELECT n, title FROM episodes')])
+    for t in ('segments_words', 'segments_chars', 'titles_chars'):
+        db.execute("INSERT INTO %s(%s) VALUES ('optimize')" % (t, t))
+    db.execute("UPDATE info SET value='1' WHERE key='indexed'")
+    db.commit()
+    sys.stderr.write('تم.\n')
+
 def main():
     p = argparse.ArgumentParser(description='بحث في أرشيف التفريغات')
     p.add_argument('query', nargs='?')
@@ -178,8 +199,11 @@ def main():
     p.add_argument('--limit', type=int, default=20)
     p.add_argument('--count', action='store_true')
     p.add_argument('--episode', type=int); p.add_argument('--at', type=int); p.add_argument('--window', type=int, default=90)
+    p.add_argument('--index', action='store_true', help='بناء الفهارس فقط (للنسخة المضغوطة)')
     a = p.parse_args()
     db = sqlite3.connect(DB)
+    ensure_index(db)
+    if a.index: return
     if a.episode:
         t = db.execute('SELECT title, date, url FROM episodes WHERE n=?', (a.episode,)).fetchone()
         if not t: sys.exit('لا توجد حلقة بهذا الرقم')
@@ -216,8 +240,12 @@ if __name__ == '__main__':
 '''
 
 
-def readme(arc, a, m):
+def readme(arc, a, m, compact=False):
     slug = SLUG[arc]
+    note = ('''
+> **هذه النسخة المضغوطة**: فيها كل الحلقات والنصوص، والفهارس فارغة لتصغير الحجم (تصلح للرفع والإرسال).
+> أول تشغيل لـ `python3 search.py --index` (أو أول بحث) يبنيها في ثوانٍ، ثم تصير مثل النسخة الكاملة تمامًا.
+''' if compact else '')
     return f'''# قاعدة بيانات أرشيف {a['label']} — {WHO[arc]}
 
 | | |
@@ -241,6 +269,7 @@ def readme(arc, a, m):
 | `اقرأني.md` | هذا الدليل |
 
 الملف الأساسي يكفي وحده لأي برنامج؛ والبقية مساعدة.
+{note}
 
 ## الجداول
 
@@ -300,8 +329,10 @@ def main():
     cat = json.load(open(os.path.join(data_dir, 'catalog.json'), encoding='utf-8'))
     version = cat.get('version', '')
     arcs = sys.argv[3].split(',') if len(sys.argv) > 3 else ['m', 'a', 'k']
+    editions = sys.argv[4].split(',') if len(sys.argv) > 4 else ['full', 'compact']
     for arc in arcs:
-        build(arc, cat, data_dir, out_dir, version)
+        for ed in editions:
+            build(arc, cat, data_dir, out_dir, version, compact=(ed == 'compact'))
 
 if __name__ == '__main__':
     main()
