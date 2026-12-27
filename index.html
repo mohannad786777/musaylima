@@ -224,6 +224,18 @@ body {
   .header-nav { gap: 6px; }
   .nav-link { padding: 8px 10px; }
   .header-search-btn span { display: none; }
+  /* Name der Seite in einer Zeile statt aus der Leiste zu laufen */
+  .header-inner { grid-template-columns: auto 1fr auto; gap: 10px; }
+  .brand { gap: 8px; }
+  .brand-icon { flex-shrink: 0; }
+  .brand-title, .nav-link { white-space: nowrap; }
+  .brand-subtitle { display: none; }
+}
+@media (min-width: 769px) and (max-width: 940px) {
+  .header-nav { gap: 2px; }
+  .nav-link { padding: 8px; gap: 5px; font-size: 13px; }
+  .brand-title { font-size: 14px; }
+  .nav-link:not(#navBack) svg { display: none; }
 }
 
 /* Überschrift über den Suchergebnissen */
