@@ -2576,6 +2576,7 @@ function onCoverClick() {
 
 function playFromCover() {
   ytPlayer.playVideo();
+  setPlayerCover('starting');
   releaseCoverUnlessLoading();
 }
 
@@ -2800,8 +2801,10 @@ function seekToTime(seconds) {
     ytPlayer.seekTo(seconds, true);
     ytPlayer.playVideo(); // auch aus Pause, nach dem Ende oder wenn nie gestartet
     updateCoverTime(seconds);
-    if (coverState() === 'paused' || coverState() === 'ended') releaseCoverUnlessLoading();
-    else if (coverState() === 'clear') holdCoverAfterStart();
+    if (coverState() === 'paused' || coverState() === 'ended') {
+      setPlayerCover('starting');
+      releaseCoverUnlessLoading();
+    } else if (coverState() === 'clear') holdCoverAfterStart();
     
     // Find and set active segment
     const segments = currentEpisode?.segments || [];
