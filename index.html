@@ -309,7 +309,7 @@ body {
 .font-size-controls.fs-mobile { display: none; }
 
 /* Font scale (A− / A+) — wirkt nur auf Lesetext */
-:root { --fs: 1; }
+:root { --fs: 1; --fs-title: min(var(--fs), 1.2); } /* Folgentitel wachsen nur zwei Stufen mit */
 
 .header-search-btn {
   display: flex;
@@ -541,7 +541,7 @@ body {
   font-size: 12px;
 }
 .episode-date { font-size: 13px; color: var(--text-muted); }
-.episode-title { font-family: var(--font-heading); font-weight: 700; font-size: calc(16px * min(var(--fs), 2)); color: var(--text-primary); line-height: 1.5; margin: 0; }
+.episode-title { font-family: var(--font-heading); font-weight: 700; font-size: calc(16px * var(--fs-title)); color: var(--text-primary); line-height: 1.5; margin: 0; }
 .episode-actions { display: flex; gap: 8px; flex-shrink: 0; }
 .episode-match-count {
   display: flex;
@@ -1665,7 +1665,7 @@ mark { background: var(--gold); color: var(--forest); padding: 1px 4px; border-r
   .search-input { padding: 14px 16px; padding-right: 44px; font-size: 16px; }
   .search-btn { padding: 14px 20px; }
   .episode-card { padding: 16px; }
-  .episode-title { font-size: calc(15px * min(var(--fs), 2)); }
+  .episode-title { font-size: calc(15px * var(--fs-title)); }
   .cta-banner { padding: 24px 16px; }
   .cta-title { font-size: 18px; }
   .transcript-toolbar { flex-wrap: wrap; }
@@ -1846,7 +1846,7 @@ mark { background: var(--gold); color: var(--forest); padding: 1px 4px; border-r
   .directory-header { margin-bottom: 12px; gap: 10px; }
   .directory-title { font-size: 20px; }
   .directory-item { flex-direction: row !important; align-items: center !important; gap: 10px !important; padding: 12px 14px; }
-  .directory-item-title { font-size: calc(15px * min(var(--fs), 2)); }
+  .directory-item-title { font-size: calc(15px * var(--fs-title)); }
   .directory-item-meta { margin: 0; font-size: 12.5px; }
   .directory-item-btn { width: auto !important; padding: 8px 14px; flex-shrink: 0; }
   .results-heading { font-size: 17px; align-items: flex-start; }
@@ -2039,8 +2039,8 @@ body.strip-hidden #fullView#fullView .video-column { z-index: 3; }
 .transcript-item-text, .snippet-text { color: var(--ink); }
 .episode-title, .directory-item-title, .video-title, .results-heading { color: var(--ink); }
 .video-title { color: #fff; }
-.directory-item-title { font-weight: 700; font-size: calc(16px * min(var(--fs), 2)); }
-.episode-title { font-size: calc(16.5px * min(var(--fs), 2)); line-height: 1.45; }
+.directory-item-title { font-weight: 700; font-size: calc(16px * var(--fs-title)); }
+.episode-title { font-size: calc(16.5px * var(--fs-title)); line-height: 1.45; }
 /* Datum: kräftiges Blau */
 .episode-date, .directory-item-meta { color: var(--date-blue); font-weight: 600; }
 .directory-item-meta .seg-n { color: #5b6661; font-weight: 500; }
@@ -2100,6 +2100,14 @@ body.strip-hidden #fullView#fullView .video-column { z-index: 3; }
   .transcript-item { padding: 10px 14px; }
 }
 
+/* Ab Tablet: Nummer, Datum und Aktionen in einer Zeile, der Titel darunter über die ganze Kartenbreite */
+@media (min-width: 769px) {
+  .episode-header { flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .episode-info { display: contents; }
+  .episode-meta { flex: 1; margin-bottom: 0; }
+  .episode-title { order: 1; flex: 0 0 100%; }
+}
+
 /* 2026-12b: Feinschliff */
 .transcript-timestamp { color: var(--ink) !important; font-weight: 700; }
 .results-stat-label, .pagination-info, .directory-count { color: #3f4a45; }
@@ -2117,7 +2125,7 @@ body.strip-hidden #fullView#fullView .video-column { z-index: 3; }
   .snippet-timestamp { float: right; margin: 3px 0 0 8px; }
   .snippet-text { line-height: 1.7; }
   .episode-header { gap: 6px; }
-  .episode-title { font-size: calc(16px * min(var(--fs), 2)); }
+  .episode-title { font-size: calc(16px * var(--fs-title)); }
   .results-heading svg { width: 18px; height: 18px; }
 }
 
