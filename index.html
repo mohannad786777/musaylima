@@ -1912,11 +1912,9 @@ body.tv-player .main-player iframe { border-radius: 18px; }
   background: #fff !important; color: var(--date-blue) !important; font-weight: 800;
 }
 #fullView#fullView .video-title {
-  font-size: clamp(16px, 11px + 1.2vw, 23px); line-height: 1.5; /* fest: nur der Text wächst mit A+ */ font-weight: 700;
+  font-size: clamp(16px, 11px + 1.2vw, 23px); line-height: 1.5; font-weight: 700; /* feste Größe: nur der Text wächst mit A+ */
   margin: 8px 0 2px; overflow-wrap: anywhere; -webkit-line-clamp: 3;
 }
-/* das Element selbst ist ltr, daher physische Ränder: ganz nach links */
-#fullView#fullView .video-meta .fs-mobile { margin-left: 0; margin-right: auto; }
 @media (max-width: 1024px) {
   #fullView#fullView .video-meta { gap: 6px; }
   #fullView#fullView .video-meta .meta-badge { font-size: 12px; padding: 3px 6px; }
@@ -1928,19 +1926,29 @@ body.tv-player .main-player iframe { border-radius: 18px; }
   #fullView#fullView .video-meta .fs-pct { display: none; }
 }
 
-/* Leiste unter dem Video ein-/ausblenden */
-.meta-center { display: inline-flex; align-items: center; gap: 6px; margin: 0 auto; }
-#fullView#fullView .video-meta .fs-mobile { margin-right: 0; }
-.strip-btn, .strip-show {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
-  color: #fff; font: 600 13px var(--font-heading); -webkit-tap-highlight-color: transparent;
+/* Leiste unter dem Video: Datum rechts, Ausblenden-Knopf mittig, Schriftgröße ganz links */
+#fullView#fullView .video-meta { display: grid; grid-template-columns: 1fr auto 1fr; }
+#fullView#fullView .video-meta .meta-date { grid-area: 1 / 1; justify-self: start; }
+.meta-center { grid-area: 1 / 2; display: inline-flex; align-items: center; gap: 6px; }
+#fullView#fullView .video-meta .fs-mobile {
+  grid-area: 1 / 3; display: flex; margin: 0 auto 0 0; /* Element ist ltr, daher physischer Rand */
+  background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.15);
 }
-.strip-btn { height: 30px; padding: 0 10px; border-radius: 100px; border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.1); }
+.strip-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+  height: 30px; padding: 0 10px; border-radius: 100px; border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.1);
+  color: #fff; font: 600 13px var(--font-heading); white-space: nowrap; -webkit-tap-highlight-color: transparent;
+}
 .strip-btn:hover { background: rgba(255,255,255,0.2); }
-.strip-btn svg, .strip-show svg { width: 16px; height: 16px; }
-.strip-show { display: none; width: 100%; height: 30px; padding: 0; border: none; background: var(--forest); }
-body.strip-hidden .strip-show { display: flex; }
-body.strip-hidden #fullView#fullView .video-info { display: none; }
+.strip-btn svg { width: 16px; height: 16px; }
+.strip-show-label { display: none; }
+/* ausgeblendet: nur der Knopf zum Wiedereinblenden bleibt */
+body.strip-hidden .strip-show-label { display: inline; }
+body.strip-hidden .strip-hide-label { display: none; }
+body.strip-hidden .strip-btn svg { transform: rotate(180deg); }
+body.strip-hidden #fullView#fullView :is(.meta-date, .video-title, .fs-mobile, .meta-center .tv-toggle) { display: none; }
+body.strip-hidden #fullView#fullView .video-info { padding-top: 4px; padding-bottom: 4px; }
+body.strip-hidden #fullView#fullView .video-meta { margin-bottom: 0; }
 
 /* ==================== VIDEO-FASSADE (Vorschaubild bis zum Antippen) ==================== */
 /* Fassade trägt ebenfalls .main-player und liegt in derselben Grid-Zelle -> immer exakt gleiche Maße */
@@ -3315,12 +3323,11 @@ function showFullView(epId, startSeconds = 0, searchQuery = null) {
             <div class="main-player" id="mainPlayer"></div>
             ${videoId ? playerCoverHtml(videoId) + playerFacadeHtml(videoId) : ''}
           </div>
-          <button class="strip-show" type="button" onclick="toggleInfoStrip()" aria-controls="videoInfo" title="إظهار العنوان والتاريخ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><span>إظهار العنوان والتاريخ</span></button>
           <div class="video-info" id="videoInfo">
             <div class="video-meta">
               <span class="meta-badge meta-date">${ep.date}</span>
               <span class="meta-center">
-                <button class="strip-btn" type="button" onclick="toggleInfoStrip()" aria-controls="videoInfo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg><span>إخفاء</span></button>
+                <button class="strip-btn" type="button" onclick="toggleInfoStrip()" aria-controls="videoInfo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg><span class="strip-hide-label">إخفاء</span><span class="strip-show-label">إظهار الشريط</span></button>
                 <button class="tv-toggle" onclick="toggleTvPlayer()" title="عرض المشغّل كشاشة بزوايا مستديرة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="m8 2 4 4 4-4"/></svg><span>شاشة</span></button>
               </span>
               <div class="font-size-controls fs-mobile" dir="ltr" title="حجم الخط"><button class="fs-btn fs-dec" onclick="changeFontScale(-1)" aria-label="تصغير الخط" title="تصغير الخط">A<span>−</span></button><button class="fs-pct" onclick="resetFontScale()" title="إعادة الخط إلى 100%">100%</button><button class="fs-btn fs-inc" onclick="changeFontScale(1)" aria-label="تكبير الخط" title="تكبير الخط">A<span>+</span></button></div>
