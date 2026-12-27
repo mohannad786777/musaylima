@@ -1928,6 +1928,8 @@ body.tv-player .main-player iframe { border-radius: 18px; }
 }
 .player-error a { background: transparent; border-color: rgba(255,255,255,0.6); }
 
+.snippet { cursor: pointer; }
+
 /* ==================== 2026-12b: KONTRAST + KOMPAKT ==================== */
 :root { --ink: #111613; --date-blue: #0B57D0; --yt-red: #E62117; --yt-red-dark: #B8170F; }
 /* Lesetext + Titel dunkel */
@@ -2429,6 +2431,7 @@ function onPlayerReady(event) {
     const maxAttempts = 5;
     
     const attemptSeek = () => {
+      if (pendingSeekTime !== targetTime) return; // inzwischen andere Stelle gewählt
       seekAttempts++;
       if (ytPlayer && ytPlayerReady) {
         try {
@@ -2440,7 +2443,7 @@ function onPlayerReady(event) {
             // Verify seek worked after a short delay
             if (seekAttempts < maxAttempts) {
               setTimeout(() => {
-                if (ytPlayer && ytPlayerReady) {
+                if (ytPlayer && ytPlayerReady && pendingSeekTime === targetTime) {
                   const newTime = ytPlayer.getCurrentTime();
                   // If still not at target, try again
                   if (Math.abs(newTime - targetTime) > 2) {
@@ -2474,7 +2477,7 @@ function onPlayerStateChange(event) {
     // This handles cases where adblocker interfered with initial seek
     if (pendingSeekTime > 0 && ytPlayer) {
       setTimeout(() => {
-        if (ytPlayer && ytPlayerReady) {
+        if (ytPlayer && ytPlayerReady && pendingSeekTime > 0) {
           try {
             const currentTime = ytPlayer.getCurrentTime();
             // If we're still far from target (more than 3 seconds off), seek again
@@ -2566,8 +2569,9 @@ function seekToTime(seconds) {
     return;
   }
   if (ytPlayer && ytPlayerReady) {
+    pendingSeekTime = 0; // frühere Startzeit verwerfen, sonst springt der Player nach dem Start zurück
     ytPlayer.seekTo(seconds, true);
-    ytPlayer.playVideo();
+    ytPlayer.playVideo(); // auch aus Pause, nach dem Ende oder wenn nie gestartet
     
     // Find and set active segment
     const segments = currentEpisode?.segments || [];
@@ -2858,7 +2862,7 @@ function handleSearchResults(data) {
       let preview = snip.text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
       preview = smartModeEnabled && smartRegex ? preview.replace(smartRegex, '<mark>$1</mark>') : preview.replace(simpleRegex, '<mark>$1</mark>');
       return `
-        <div class="snippet">
+        <div class="snippet" onclick="onSnippetClick('${ep.id}', ${snip.sec})">
           <div class="snippet-timestamp">
             <button class="timestamp-btn" onclick="event.stopPropagation(); jumpToEpisode('${ep.id}', ${snip.sec})">
               ${playIcon} ${snip.ts}
@@ -3175,7 +3179,7 @@ function showFullView(epId, startSeconds = 0, searchQuery = null) {
   
   facadeVideo = videoId ? { videoId, startSeconds } : null;
   // Aufruf über eine Zeitmarke = ausdrücklicher Abspielwunsch -> ohne zweites Antippen starten
-  if (startSeconds > 0) activateVideo();
+  if (startSeconds > 0 || /^#episode\/[^/]+\/\d/.test(location.hash)) activateVideo();
   
   // Set initial active segment based on startSeconds
   if (startSeconds > 0) {
@@ -3281,6 +3285,11 @@ function openListView() { navigateTo('#list'); }
 function closeFullView() { appBack(); }
 function openFullView(epId, seconds) {
   navigateTo(typeof seconds === 'number' ? `#episode/${epId}/${seconds}` : `#episode/${epId}`);
+}
+// Antippen des Fundstellen-Textes = Abspielen ab dieser Stelle (Textauswahl bleibt möglich)
+function onSnippetClick(epId, seconds) {
+  if (String(window.getSelection() || '').trim()) return;
+  jumpToEpisode(epId, seconds);
 }
 function jumpToEpisode(epId, seconds) { navigateTo(`#episode/${epId}/${seconds}`); }
 
@@ -4022,7 +4031,7 @@ function doSearch(fromLive = false) {
       ${ep.snippets.length > 0 ? `
         <div class="episode-snippets">
           ${ep.snippets.map(snip => `
-            <div class="snippet">
+            <div class="snippet" onclick="onSnippetClick('${ep.id}', ${snip.sec})">
               <div class="snippet-timestamp">
                 <button class="timestamp-btn" onclick="event.stopPropagation(); jumpToEpisode('${ep.id}', ${snip.sec})">
                   ${playIcon} ${snip.ts}
