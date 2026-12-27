@@ -45,6 +45,9 @@ def iso(d):
     return d[6:10] + '-' + d[3:5] + '-' + d[0:2] if re.match(r'^\d\d-\d\d-\d{4}$', d or '') else d
 
 SCHEMA = '''
+-- كلمات متقاربة (طبقة المعنى) تُتعلَّم من نصوص الأرشيفات: الصيغ والإملاءات وما يقاربها في المعنى
+CREATE TABLE similar_words (word TEXT NOT NULL, similar TEXT NOT NULL, score REAL NOT NULL,
+                            PRIMARY KEY (word, similar)) WITHOUT ROWID;
 -- معلومات القاعدة (اسم الأرشيف، نسخة البيانات، تاريخ البناء، قواعد التوحيد)
 CREATE TABLE info (key TEXT PRIMARY KEY, value TEXT);
 
@@ -77,7 +80,7 @@ CREATE VIEW v_segments AS
   FROM segments s JOIN episodes e ON e.n = s.n;
 '''
 
-def build(arc, cat, data_dir, out_dir, version, compact=False):
+def build(arc, cat, data_dir, out_dir, version, compact=False, meaning=None):
     a = cat['archives'][arc]
     slug = SLUG[arc]
     folder = os.path.join(out_dir, slug + ('-compact' if compact else ''))
@@ -121,9 +124,12 @@ def build(arc, cat, data_dir, out_dir, version, compact=False):
         'episodes': str(a['count']), 'segments': str(seg_count), 'pages': str(a['pages']),
         'first_date': eps_sorted[0][2], 'last_date': eps_sorted[-1][2],
         'indexed': '0' if compact else '1',
+        'meaning': str(len(meaning)) if meaning else '0',
         'normalization': 'حذف التشكيل والتطويل؛ أ إ آ ٱ ← ا؛ ؤ ئ ← ء؛ ة ← ه؛ ى ← ي؛ تصغير اللاتيني',
     }
     db.executemany('INSERT INTO info VALUES (?,?)', info.items())
+    if meaning:
+        db.executemany('INSERT OR IGNORE INTO similar_words VALUES (?,?,?)', meaning)
     for t in ('segments_words', 'segments_chars', 'titles_chars'):
         db.execute("INSERT INTO %s(%s) VALUES ('optimize')" % (t, t))
     db.commit()
@@ -159,8 +165,12 @@ SEARCH_PY = r'''#!/usr/bin/env python3
   python3 search.py "زيت" --from 2025-01-01 --to 2025-12-31 --limit 50
   python3 search.py --episode 1146 --at 503       قراءة السياق حول الثانية 503 من الحلقة 1146
   python3 search.py --count "الكركم"              عدد المقاطع والحلقات فقط
+  python3 search.py "كيف أخفض السكر في الدم" --meaning            بحث بالمعنى، مرتب بالصلة
+  python3 search.py "العقل والنص" --meaning --episodes            أكثر الحلقات صلة بالموضوع
+  python3 search.py --similar "الكركم"            صيغ الكلمة والكلمات القريبة منها
 """
-import argparse, os, re, sqlite3, sys
+import argparse, os, re, signal, sqlite3, sys
+if hasattr(signal, 'SIGPIPE'): signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 
 DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '__DB__')
 _DIAC = re.compile('[\u064B-\u065F\u0670\u0640\u200B-\u200F\uFEFF]')
@@ -190,6 +200,69 @@ def ensure_index(db):
     db.commit()
     sys.stderr.write('تم.\n')
 
+STOP = set('في من الى علي عن ان او ما لا هذا هذه ذلك التي الذي هو هي كيف لماذا ماذا متى هل مع كل بين عند او ثم قد كان يكون'.split())
+
+def core(w):
+    """جذع تقريبي: حذف أدوات البداية (و ف ب ل ك ال) ونهايات شائعة، لتمييز صيغ الكلمة نفسها."""
+    w = re.sub(r'^(?:[وف]?(?:بال|لل|كال|ال|ب|ل|ك)?)', '', w) if len(w) >= 4 else w
+    return re.sub(r'(?:ات|ون|ين|يه|ه|ي)$', '', w) if len(w) > 4 else w
+
+def same_word(c, cs):
+    if c == cs: return True
+    a, b = (c, cs) if len(c) <= len(cs) else (cs, c)
+    return len(a) >= 2 and b.startswith(a) and len(b) - len(a) <= (1 if len(a) <= 3 else 2)
+
+def expand(db, w, k=8):
+    """الكلمة + صيغها (نفس الجذع، قرب 0.75 فأكثر) + كلمات قريبة المعنى جدًا (0.86 فأكثر)."""
+    out, c = [w], core(w)
+    for sim, sc in db.execute('SELECT similar, score FROM similar_words WHERE word=? AND score>=0.75 '
+                              'ORDER BY score DESC', (w,)):
+        if same_word(c, core(sim)) or sc >= 0.86:
+            out.append(sim)
+        if len(out) > k: break
+    return out
+
+def meaning_search(db, a):
+    words = [w for w in norm(a.query).split() if w not in STOP and len(w) > 1] or norm(a.query).split()
+    groups = [expand(db, w) for w in words]
+    for w, g in zip(words, groups):
+        sys.stderr.write('%s ← %s\n' % (w, '، '.join(g[1:]) or '—'))
+    cond, extra = [], []
+    if a.dfrom: cond.append('e.date_iso >= ?'); extra.append(a.dfrom)
+    if a.dto: cond.append('e.date_iso <= ?'); extra.append(a.dto)
+    def run(match):
+        sql = ('SELECT f.rowid, bm25(segments_words) FROM segments_words f WHERE segments_words MATCH ?')
+        if cond:
+            sql = ('SELECT x.* FROM (' + sql + ') x JOIN segments s ON s.id=x.rowid JOIN episodes e ON e.n=s.n WHERE '
+                   + ' AND '.join(cond))
+        return db.execute(sql, [match] + extra).fetchall()
+    grp = ['(' + ' OR '.join(q(x) for x in g) + ')' for g in groups]
+    hits = run(' AND '.join(grp))
+    if len(hits) < max(a.limit, 10) and len(grp) > 1:
+        # قليل: نوسّع إلى المقاطع التي فيها بعض الكلمات، ونقدّم ما فيه أكثرها (bm25)
+        seen = {i for i, _ in hits}
+        hits += [(i, r * 0.5) for i, r in run(' OR '.join(grp)) if i not in seen]
+    print('%d مقطعًا مرتبطًا' % len(hits))
+    if a.count or not hits: return
+    hits.sort(key=lambda x: x[1])          # bm25: الأصغر أقوى صلة
+    if a.episodes:
+        agg = {}
+        ids = [i for i, _ in hits]
+        ep_of = {}
+        for k in range(0, len(ids), 900):
+            ch = ids[k:k + 900]
+            ep_of.update(db.execute('SELECT id, n FROM segments WHERE id IN (%s)' % ','.join('?' * len(ch)), ch).fetchall())
+        for i, r in hits:
+            c, sc = agg.get(ep_of[i], (0, 0.0)); agg[ep_of[i]] = (c + 1, sc - r)
+        for n_, (c, sc) in sorted(agg.items(), key=lambda x: -x[1][1])[:a.limit]:
+            title, date, url = db.execute('SELECT title, date, url FROM episodes WHERE n=?', (n_,)).fetchone()
+            print('\n— الحلقة %d | %s | %d مقطعًا | صلة %.0f\n%s\n%s' % (n_, date, c, sc, title, url))
+        return
+    for i, r in hits[:a.limit]:
+        n_, title, date, ts_, text, url = db.execute(
+            'SELECT e.n, e.title, e.date, s.ts, s.text, s.url_at FROM segments s JOIN episodes e ON e.n=s.n WHERE s.id=?', (i,)).fetchone()
+        print('\n— الحلقة %d | %s | %s | %s\n%s\n%s' % (n_, date, ts_, title, text, url))
+
 def main():
     p = argparse.ArgumentParser(description='بحث في أرشيف التفريغات')
     p.add_argument('query', nargs='?')
@@ -200,6 +273,9 @@ def main():
     p.add_argument('--count', action='store_true')
     p.add_argument('--episode', type=int); p.add_argument('--at', type=int); p.add_argument('--window', type=int, default=90)
     p.add_argument('--index', action='store_true', help='بناء الفهارس فقط (للنسخة المضغوطة)')
+    p.add_argument('--meaning', action='store_true', help='بحث بالمعنى: كل كلمة مع صيغها والكلمات القريبة منها، مرتبًا بالصلة')
+    p.add_argument('--episodes', action='store_true', help='مع --meaning: أكثر الحلقات صلة بالموضوع')
+    p.add_argument('--similar', help='اعرض الكلمات القريبة من كلمة')
     a = p.parse_args()
     db = sqlite3.connect(DB)
     ensure_index(db)
@@ -212,7 +288,14 @@ def main():
         for ts_, text, url in db.execute('SELECT ts, text, url_at FROM segments WHERE n=? AND sec BETWEEN ? AND ? ORDER BY sec', (a.episode, lo, hi)):
             print('[%s] %s\n  %s' % (ts_, text, url))
         return
+    if a.similar:
+        print('صيغ الكلمة والكلمات القريبة منها:', '، '.join(expand(db, norm(a.similar))[1:]) or '—')
+        for w, sc in db.execute('SELECT similar, score FROM similar_words WHERE word=? ORDER BY score DESC', (norm(a.similar),)):
+            print('%.2f  %s' % (sc, w))
+        return
     if not a.query: p.error('اكتب عبارة البحث')
+    if a.meaning:
+        return meaning_search(db, a)
     nq = norm(a.query)
     words = nq.split()
     if a.word:
@@ -288,6 +371,13 @@ def readme(arc, a, m, compact=False):
 | `segments_chars` (فهرس الحروف) | أي تتابع حروف من **3 فأكثر** في أي موضع، ولو داخل كلمة | «زيت» يجد «بزيت» و«الزيتون» |
 | `segments_words` (فهرس الكلمات) | كلمات كاملة، بداية كلمة `*`، و`AND` `OR` `NOT`، و`NEAR` | `الكرك*`، `سكري AND انسولين` |
 | `titles_chars` | عناوين الحلقات | |
+| `similar_words` (طبقة المعنى) | لكل كلمة صيغها وإملاءاتها والكلمات القريبة منها، مع درجة القرب | الكركم ← الكركمين، كركم، والكركم |
+
+### البحث بالمعنى
+
+`python3 search.py "سؤالك بكلامك" --meaning` يحذف كلمات الربط (كيف، لماذا، في…)، ويوسّع كل كلمة إلى صيغها
+والكلمات القريبة جدًا منها في المعنى، ثم يرتّب المقاطع بالصلة (bm25) لا بالتاريخ. وإضافة `--episodes` تعطي أكثر الحلقات
+صلة بالموضوع. الكلمات القريبة تعلّمها نموذج FastText من نصوص الأرشيفات نفسها، فهي تعرف إملاء التفريغ العامي.
 
 ### أمثلة SQL
 
@@ -330,9 +420,16 @@ def main():
     version = cat.get('version', '')
     arcs = sys.argv[3].split(',') if len(sys.argv) > 3 else ['m', 'a', 'k']
     editions = sys.argv[4].split(',') if len(sys.argv) > 4 else ['full', 'compact']
+    model = df = None
+    try:
+        import build_meaning
+        model, df = build_meaning.train(data_dir, norm)
+    except ImportError:
+        print('تنبيه: gensim غير مثبت، فلن تُضاف طبقة المعنى (pip install gensim)')
     for arc in arcs:
+        meaning = build_meaning.similar_rows(model, df[arc]) if model else None
         for ed in editions:
-            build(arc, cat, data_dir, out_dir, version, compact=(ed == 'compact'))
+            build(arc, cat, data_dir, out_dir, version, compact=(ed == 'compact'), meaning=meaning)
 
 if __name__ == '__main__':
     main()
