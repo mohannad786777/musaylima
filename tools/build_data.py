@@ -117,14 +117,19 @@ def main():
             meta = {e[0]: e for e in old_cat.get(arc, {}).get('eps', [])}
             for ep in load_existing(arc):
                 c = meta.get(ep['n'])
-                if c: by_vid[c[3]] = {'t': clean_title(c[1]) if arc == 'm' else c[1], 'd': c[2], 'v': c[3], 's': ep['s']}
+                if c: by_vid[c[3]] = {'t': clean_title(c[1]) if arc == 'm' else c[1], 'd': c[2], 'v': c[3], 's': ep['s'], 'old': ep['n']}
         for folder in getattr(args, arc):
             files = sorted(glob.glob(os.path.join(folder, '*.txt')))
             for f in files:
-                ep = parse_txt(f, arc); by_vid[ep['v']] = ep
+                ep = parse_txt(f, arc)
+                if ep['v'] in by_vid and 'old' in by_vid[ep['v']]:
+                    ep['old'] = by_vid[ep['v']]['old']
+                by_vid[ep['v']] = ep
             print('%s: %d ملفًا من %s' % (arc, len(files), folder))
-        # الترتيب الزمني: الأقدم = 1 ؛ في اليوم نفسه ترتيب ثابت حسب العنوان
-        eps = sorted(by_vid.values(), key=lambda e: (date_key(e['d']), e['t'], e['v']))
+        # الترتيب الزمني: الأقدم = 1. في اليوم نفسه تحافظ الحلقات الموجودة على ترتيبها (فلا تتغير أرقامها)،
+        # وتأتي الحلقات الجديدة بعدها مرتبة حسب العنوان.
+        eps = sorted(by_vid.values(), key=lambda e: (date_key(e['d']), 0 if 'old' in e else 1,
+                                                     e.get('old', 0), e['t'], e['v']))
         cat_eps, shards = [], []
         pages_total = words_total = segs_total = 0
         for i, ep in enumerate(eps, 1):
