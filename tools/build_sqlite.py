@@ -13,6 +13,7 @@
   episodes (archive, n, title, date, date_iso, video_id, url, segments, pages)
   segments (id, archive, n, sec, ts, text, url_at)  : url_at رابط يوتيوب بالتوقيت
   segments_fts : فهرس بحث FTS5 على النص بعد توحيد الهمزات والتاء المربوطة والياء
+  ai_guide (content) : دليل الذكاء الاصطناعي (tools/AI_GUIDE.md)، ويُكتب أيضًا بجانب الملف باسم AI_GUIDE.md
 """
 import gzip, json, os, re, sqlite3, sys
 
@@ -65,7 +66,11 @@ def main(out):
         SELECT a.label AS archive, e.n, e.title, e.date, e.url
         FROM episodes e JOIN archives a ON a.code = e.archive ORDER BY e.archive, e.n DESC;
       INSERT INTO segments_fts(segments_fts) VALUES ('optimize');
+      CREATE TABLE ai_guide (content TEXT);
     ''')
+    guide = open(os.path.join(ROOT, 'tools', 'AI_GUIDE.md'), encoding='utf-8').read()
+    db.execute('INSERT INTO ai_guide VALUES (?)', (guide,))
+    open(os.path.join(os.path.dirname(os.path.abspath(out)), 'AI_GUIDE.md'), 'w', encoding='utf-8').write(guide)
     db.commit(); db.execute('VACUUM'); db.close()
     print('%s: %.1f ميغابايت' % (out, os.path.getsize(out) / 1e6))
 
